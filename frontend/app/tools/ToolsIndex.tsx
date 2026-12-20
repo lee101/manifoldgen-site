@@ -27,7 +27,6 @@ export default function ToolsIndex({ tools }: { tools: readonly ToolCard[] }) {
           placeholder="Search tools"
           aria-label="Search tools"
           data-testid="tools-search"
-          autoFocus
         />
         <span className={styles.count}>{filtered.length}</span>
       </label>

@@ -5,15 +5,17 @@ import type { Faq } from '@/lib/seo/types';
 export function SeoHeader() {
   return (
     <header className="border-b border-white/10">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-        <Link href="/" className="font-display text-lg font-700 tracking-tight">ManifoldGen</Link>
-        <nav className="flex items-center gap-1 text-sm text-white/70">
-          <Link href="/ai-video-generator" className="rounded-full px-3 py-2 hover:text-white">Use cases</Link>
-          <Link href="/models" className="rounded-full px-3 py-2 hover:text-white">Models</Link>
-          <Link href="/compare" className="rounded-full px-3 py-2 hover:text-white">Compare</Link>
-          <Link href="/prompts" className="hidden rounded-full px-3 py-2 hover:text-white md:block">Free prompts</Link>
-          <Link href="/best" className="hidden rounded-full px-3 py-2 hover:text-white sm:block">Answers</Link>
-          <Link href="/studio" className="rounded-full bg-white px-4 py-2 font-semibold text-black">Studio</Link>
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-5 sm:py-4">
+        <Link href="/" className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap font-display text-base font-700 tracking-tight sm:text-lg">
+          ManifoldGen
+        </Link>
+        <nav className="flex shrink-0 items-center gap-1 text-sm text-white/75" aria-label="Primary">
+          <Link href="/ai-video-generator" className="hidden min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full px-3 hover:text-white sm:inline-flex">Use cases</Link>
+          <Link href="/models" className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full px-2.5 hover:text-white sm:px-3">Models</Link>
+          <Link href="/compare" className="hidden min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full px-3 hover:text-white sm:inline-flex">Compare</Link>
+          <Link href="/prompts" className="hidden min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full px-3 hover:text-white lg:inline-flex">Free prompts</Link>
+          <Link href="/best" className="hidden min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full px-3 hover:text-white md:inline-flex">Answers</Link>
+          <Link href="/studio" className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full bg-white px-3.5 text-xs font-semibold text-black hover:bg-white/90 sm:px-4 sm:text-sm">Studio</Link>
         </nav>
       </div>
     </header>

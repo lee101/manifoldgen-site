@@ -445,11 +445,27 @@ export default function AccountPage() {
   return (
     <main className="min-h-screen bg-[var(--color-ink)] px-4 py-10 text-white">
       <div className="mx-auto max-w-4xl">
-        <Link href="/studio" className="mb-6 inline-flex items-center gap-2 text-sm text-[var(--color-mute)]">
+        <Link href="/studio" className="mb-4 inline-flex min-h-[40px] items-center gap-2 text-sm text-[var(--color-mute)] hover:text-white">
           <ArrowLeft size={16} /> Back to studio
         </Link>
         <h1 className="font-display text-3xl font-700">Account</h1>
         <p className="mt-2 text-[var(--color-mute)]">Balance, billing, and API access.</p>
+        {!apiKey && (
+          <ul className="mt-5 grid gap-2.5 text-sm text-white/75 sm:grid-cols-3">
+            <li className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+              <Check size={15} className="shrink-0 text-[var(--color-accent-2)]" />
+              <span>One balance for every model</span>
+            </li>
+            <li className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+              <Check size={15} className="shrink-0 text-[var(--color-accent-2)]" />
+              <span>Failed jobs refund automatically</span>
+            </li>
+            <li className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+              <Check size={15} className="shrink-0 text-[var(--color-accent-2)]" />
+              <span>Studio, REST API &amp; MCP included</span>
+            </li>
+          </ul>
+        )}
 
         {!apiKey ? (
           <form onSubmit={submitAuth} className="glass mt-6 rounded-3xl p-5" data-testid="account-auth-form">

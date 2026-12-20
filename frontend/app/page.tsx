@@ -23,6 +23,7 @@ import {
   Image as ImageIcon,
   Maximize2,
   Mic2,
+  MoreHorizontal,
   Music2,
   Paperclip,
   RotateCw,
@@ -1132,26 +1133,9 @@ export default function HomePage() {
   const [logoOk, setLogoOk] = useState(true);
   const logoSrc = '/brand/logo-nobg.webp';
 
-  // Keep the landing experience deterministic. Showcase data is loaded lazily
-  // and may change order; it should not replace the homepage hero underneath a
-  // visitor. User-selected and newly generated videos still take precedence.
-  const [heroRotationIndex, setHeroRotationIndex] = useState(0);
-  const heroRotationClips = featuredVideos.slice(0, 6);
-  useEffect(() => {
-    if (job?.result_url || heroRotationClips.length < 2) return;
-    const id = window.setInterval(() => {
-      if (document.hidden) return;
-      setHeroRotationIndex((index) => {
-        const count = Math.min(6, heroRotationClips.length);
-        return (index + 1) % count;
-      });
-    }, 90000);
-    return () => window.clearInterval(id);
-  }, [job?.result_url, heroRotationClips.length]);
-  const heroClip = heroRotationClips.length
-    ? heroRotationClips[heroRotationIndex % heroRotationClips.length]
-    : undefined;
-  const resultUrl = job?.result_url || heroClip?.video_url || HOMEPAGE_HERO_VIDEO_URL;
+  // Keep the landing experience deterministic: user-selected and newly
+  // generated videos take precedence over the curated lighthouse hero clip.
+  const resultUrl = job?.result_url || HOMEPAGE_HERO_VIDEO_URL;
   const activeGenerationTasks = generationTasks.filter((task) => !['completed', 'failed'].includes(task.status));
   // A local, cacheable poster protects LCP from slow API/gallery responses.
   const heroImage = '/brand/manifoldgen-og.webp';
@@ -1216,7 +1200,7 @@ export default function HomePage() {
   }, [gallery, videoHits]);
 
   return (
-    <main className="relative min-h-screen bg-[var(--color-ink)]">
+    <main className="relative min-h-screen overflow-x-clip bg-[var(--color-ink)]">
       {/* Full-bleed hero */}
       <section className="relative h-[100dvh] w-full overflow-hidden">
         {resultUrl ? (
@@ -1244,44 +1228,44 @@ export default function HomePage() {
           <div className="hero-motion absolute inset-0 h-full w-full bg-[radial-gradient(ellipse_at_20%_20%,#2a1f66_0%,transparent_45%),radial-gradient(ellipse_at_80%_10%,#123a45_0%,transparent_40%),linear-gradient(160deg,#07070a,#12101c_55%,#0a0a10)]" />
         )}
 
-        <header className="relative z-20 flex items-center justify-between px-4 py-4 md:px-8">
-          <div className="flex items-center gap-3">
+        <header className="relative z-20 flex items-center justify-between gap-2 px-3 py-3 sm:px-4 sm:py-4 md:px-8">
+          <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5">
             {logoOk ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={logoSrc}
                 alt=""
-                width={54}
-                height={36}
-                className="h-8 w-auto scale-[1.7] object-contain brightness-125 drop-shadow md:h-9"
+                width={42}
+                height={28}
+                className="hidden h-7 w-auto shrink-0 object-contain brightness-125 drop-shadow sm:block sm:h-8"
                 onError={() => setLogoOk(false)}
               />
             ) : (
-              <Clapperboard className="text-[var(--color-accent-2)]" size={22} />
+              <Clapperboard className="shrink-0 text-[var(--color-accent-2)]" size={22} />
             )}
-            <p className="font-display text-base font-700 tracking-tight sm:text-xl md:text-2xl">
+            <span className="whitespace-nowrap font-display text-base font-700 tracking-tight text-white sm:text-xl md:text-2xl">
               ManifoldGen
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <a href="/voice" className="glass hidden items-center gap-2 rounded-full px-3 py-2 text-sm text-[var(--color-mute)] hover:text-white md:flex">
+            </span>
+          </Link>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <a href="/voice" className="glass hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm text-[var(--color-mute)] hover:text-white lg:flex">
               <Mic2 size={14} />
               Voice
             </a>
-            <Link href="/tools" className="glass hidden rounded-full px-3 py-2 text-sm text-[var(--color-mute)] hover:text-white md:block">
+            <Link href="/tools" className="glass hidden shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-sm text-[var(--color-mute)] hover:text-white md:block">
               Tools
             </Link>
-            <Link href="/tools/h3-image" className="glass hidden rounded-full px-3 py-2 text-sm text-[var(--color-mute)] hover:text-white lg:block">
+            <Link href="/tools/h3-image" className="glass hidden shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-sm text-[var(--color-mute)] hover:text-white xl:block">
               H3 Images
             </Link>
-            <Link href="/tool/anima" className="glass hidden rounded-full px-3 py-2 text-sm text-[var(--color-mute)] hover:text-white xl:block">
+            <Link href="/tool/anima" className="glass hidden shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-sm text-[var(--color-mute)] hover:text-white xl:block">
               Anima Art
             </Link>
-            <a href="/studio" className="glass hidden items-center gap-2 rounded-full px-3 py-2 text-sm text-[var(--color-mute)] hover:text-white sm:flex">
+            <a href="/studio" className="glass hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm text-[var(--color-mute)] hover:text-white sm:flex">
               <Clapperboard size={14} />
               Editor
             </a>
-            <a href="/api" className="glass hidden rounded-full px-3 py-2 text-sm text-[var(--color-mute)] hover:text-white sm:block">
+            <a href="/api" className="glass hidden shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-sm text-[var(--color-mute)] hover:text-white lg:block">
               API
             </a>
             {resultUrl ? (
@@ -1289,34 +1273,34 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={playFullscreen}
-                  className="glass rounded-full p-2.5 text-[var(--color-mute)] transition hover:text-white"
+                  className="glass hidden h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--color-mute)] transition hover:text-white sm:inline-flex"
                   aria-label="Play hero video fullscreen"
                 >
-                  <Maximize2 size={18} />
+                  <Maximize2 size={17} />
                 </button>
                 <button
                   type="button"
                   onClick={() => setHeroMuted((m) => !m)}
-                  className="glass rounded-full p-2.5 text-[var(--color-mute)] transition hover:text-white"
+                  className="glass inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--color-mute)] transition hover:text-white"
                   aria-label={heroMuted ? 'Unmute hero video' : 'Mute hero video'}
                 >
-                  {heroMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+                  {heroMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
                 </button>
               </>
             ) : null}
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
-              className="glass rounded-full p-2.5 text-[var(--color-mute)] transition hover:text-white"
+              className="glass inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--color-mute)] transition hover:text-white"
               aria-label="Settings"
             >
-              <Settings2 size={18} />
+              <Settings2 size={17} />
             </button>
             {user ? (
               <>
                 <a
                   href="/account"
-                  className="glass hidden items-center gap-2 rounded-full px-3 py-2 text-sm text-[var(--color-mute)] hover:text-white sm:flex"
+                  className="glass hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm text-[var(--color-mute)] hover:text-white sm:flex"
                 >
                   <CreditCard size={14} />
                   {creditsLabel}
@@ -1328,7 +1312,7 @@ export default function HomePage() {
                   type="button"
                   data-testid="home-sign-in"
                   onClick={() => openAuth('signin')}
-                  className="glass hidden items-center gap-2 rounded-full px-4 py-2 text-sm font-medium sm:inline-flex"
+                  className="glass hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium sm:inline-flex"
                 >
                   <LogIn size={16} />
                   Sign in
@@ -1337,9 +1321,9 @@ export default function HomePage() {
                   type="button"
                   data-testid="home-sign-up"
                   onClick={() => openAuth('signup')}
-                  className="inline-flex items-center gap-2 rounded-full bg-[var(--color-accent-solid)] px-4 py-2 text-sm font-semibold text-white"
+                  className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--color-accent-solid)] px-3.5 text-xs font-semibold text-white transition hover:brightness-110 sm:gap-2 sm:px-4 sm:text-sm"
                 >
-                  <UserPlus size={16} />
+                  <UserPlus size={15} className="hidden sm:block" />
                   Sign up
                 </button>
               </>
@@ -1347,12 +1331,14 @@ export default function HomePage() {
           </div>
         </header>
 
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-3/4 bg-gradient-to-t from-[#0b0d12]/92 via-[#0b0d12]/50 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-28 bg-gradient-to-b from-[#0b0d12]/70 to-transparent" />
+
         <div className="absolute inset-x-0 bottom-0 z-20 px-3 pb-4 pt-24 md:px-6 md:pb-6">
           <div className="mx-auto w-full max-w-4xl">
-            <div className="mb-4 max-w-3xl drop-shadow-[0_3px_18px_rgba(0,0,0,.7)] hidden">
-              <p className="text-xs font-semibold uppercase tracking-[.18em] text-[var(--color-accent-2)]">AI video creator</p>
-              <h1 className="mt-2 font-display text-2xl font-700 tracking-tight text-white sm:text-3xl md:text-4xl">Create AI video from text, images, and reference media.</h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-white/75 md:text-base">ManifoldGen is an AI video generator and editor for cinematic text-to-video, image-to-video, motion, audio, and finishing.</p>
+            <div className="mb-3 max-w-2xl px-1 drop-shadow-[0_2px_14px_rgba(0,0,0,.95)] sm:mb-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[.18em] text-[#5ce8d8]">AI video, image &amp; audio studio</p>
+              <h1 className="mt-1.5 font-display text-xl font-700 leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">Create AI video from text, images, and reference media.</h1>
             </div>
             <div
               className={`glass prompt-glow rounded-3xl p-3 transition md:p-4 ${draggingAsset ? 'ring-2 ring-[var(--color-accent-2)]' : ''}`}
@@ -1561,9 +1547,11 @@ export default function HomePage() {
                     </button>
                   </span>
                 ) : null}
-                <span className="hidden rounded-full bg-white/5 px-3 py-1.5 text-sm text-[var(--color-mute)] md:inline" data-testid="home-image-cost">
-                  4 images · ${(imageCredits * 4 * creditPrice).toFixed(2)}
-                </span>
+                {generationMode === 'images' ? (
+                  <span className="hidden rounded-full bg-white/5 px-3 py-1.5 text-sm text-[var(--color-mute)] md:inline" data-testid="home-image-cost">
+                    4 images · ${(imageCredits * 4 * creditPrice).toFixed(2)}
+                  </span>
+                ) : null}
                 <div className="ml-auto flex items-center gap-2">
                   <input ref={assetInputRef} type="file" accept="image/*,audio/*" multiple className="hidden" onChange={(e) => { if (e.target.files) void uploadAssets(e.target.files); e.currentTarget.value = ''; }} />
                   <button type="button" data-testid="home-add-asset" disabled={assetBusy} onClick={() => assetInputRef.current?.click()} className="glass inline-flex items-center gap-2 rounded-full px-3 py-2.5 text-sm text-white/75 disabled:opacity-50" aria-label="Add image or audio">
@@ -1611,9 +1599,9 @@ export default function HomePage() {
             <Link href="/tools/music-generator" className="rounded-full border border-fuchsia-200/20 bg-fuchsia-300/10 px-4 py-2 text-xs font-semibold text-fuchsia-100 transition hover:bg-fuchsia-300/20">Create music</Link>
           </div>
         </div>
-        <div className="reel-scroll flex snap-x snap-mandatory gap-3 overflow-x-auto px-3 pb-2 md:px-6">
+        <div className="reel-scroll flex max-w-full snap-x snap-mandatory gap-3 overflow-x-auto px-3 pb-2 md:px-6">
           {musicVideos.map((hit) => <button key={hit.job_id} type="button" onClick={() => playVideo(hit)} className="group relative aspect-video h-[48vw] max-h-[420px] min-h-[220px] shrink-0 snap-start overflow-hidden rounded-2xl border border-white/10 bg-white/5 text-left sm:h-[32vw] lg:h-[24vw]" aria-label={`Play music video: ${hit.prompt}`}>
-            {hit.video_url && <LazyPreviewVideo src={hit.video_url} muted loop playsInline className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]" onMouseEnter={(event) => void event.currentTarget.play().catch(() => undefined)} onMouseLeave={(event) => { event.currentTarget.pause(); event.currentTarget.currentTime = 0; }} />}
+            {hit.video_url && <LazyPreviewVideo src={`${hit.video_url}#t=0.5`} muted loop playsInline className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]" onMouseEnter={(event) => void event.currentTarget.play().catch(() => undefined)} onMouseLeave={(event) => { event.currentTarget.pause(); event.currentTarget.currentTime = 0; }} />}
             <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md"><Music2 size={13} /> Music video</span>
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/70 to-transparent p-4 pt-14 text-sm leading-snug text-white md:text-base">{hit.prompt}</span>
           </button>)}
@@ -1657,12 +1645,12 @@ export default function HomePage() {
             </button>
           ) : null}
         </form>
-        <div className="reel-scroll flex gap-2 overflow-x-auto px-3 pb-4 md:px-6" data-testid="home-search-collections">
+        <div className="reel-scroll flex max-w-full gap-2 overflow-x-auto px-3 pb-4 md:px-6" data-testid="home-search-collections">
           {CURATED_SEARCH_PAGES.slice(0, 14).map((page) => (
             <Link
               key={page.slug}
               href={`/search/${page.slug}`}
-              className="glass shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs text-white/70 transition hover:text-white"
+              className="glass inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full px-4 py-2 text-xs text-white/75 transition hover:text-white"
             >
               {page.title}
             </Link>
@@ -1751,7 +1739,7 @@ export default function HomePage() {
                   <div key={`video-${item.id}`} data-testid={`gallery-video-${item.id}`} className="group relative aspect-video bg-[#0c0c12]" onMouseEnter={(event) => { event.currentTarget.querySelector('video')?.play().catch(() => undefined); }} onMouseLeave={(event) => { const vid = event.currentTarget.querySelector('video'); if (vid) { vid.pause(); vid.currentTime = 0; } }} {...galleryMenuPress(item)}>
                     <div className="absolute inset-0 overflow-hidden">
                       <button type="button" aria-label="Play gallery video" onClick={() => playVideo(item.video)} className="absolute inset-0 h-full w-full text-left">
-                        <video src={item.video.video_url} muted loop playsInline preload="none" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+                        <LazyPreviewVideo src={item.video.video_url ? `${item.video.video_url}#t=0.5` : ''} muted loop playsInline className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
                         <span className="absolute left-2 top-2 rounded-full bg-black/65 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-white/80 backdrop-blur">Video</span>
                       </button>
@@ -1766,11 +1754,18 @@ export default function HomePage() {
                         </div>
                       </div>
                     </div>
-                    <div className="absolute inset-x-2 bottom-2 grid grid-cols-2 gap-2 sm:hidden">
-                      <button type="button" onClick={() => openGalleryVideoInStudio(item.video)} className="inline-flex items-center justify-center gap-1 rounded-full bg-black/75 px-2 py-2 text-xs font-medium text-white backdrop-blur hover:bg-black"><Clapperboard size={13} />Open in editor</button>
-                      <button type="button" onClick={() => promptForSimilar(item.prompt)} className="inline-flex items-center justify-center gap-1 rounded-full bg-black/75 px-2 py-2 text-xs font-medium text-white backdrop-blur hover:bg-black"><Sparkles size={13} />Prompt for similar</button>
-                      <button type="button" onClick={() => { if (item.video.video_url) window.location.assign(`/studio?video_url=${encodeURIComponent(new URL(item.video.video_url, window.location.origin).toString())}&name=${encodeURIComponent(item.prompt || 'Gallery video')}&restyle=1`); }} className="col-span-2 inline-flex items-center justify-center gap-1 rounded-full bg-black/75 px-2 py-2 text-xs font-medium text-white backdrop-blur hover:bg-black"><WandSparkles size={13} />Transform</button>
-                    </div>
+                    <button
+                      type="button"
+                      aria-label="More video actions"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        const rect = event.currentTarget.getBoundingClientRect();
+                        setGalleryMenu({ item, x: rect.right, y: rect.bottom });
+                      }}
+                      className="absolute right-2 top-2 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white/90 backdrop-blur sm:hidden"
+                    >
+                      <MoreHorizontal size={18} />
+                    </button>
                   </div>
                 );
               }
@@ -1812,13 +1807,18 @@ export default function HomePage() {
                           </div>
                         </div>
                       </div>
-                      <div className="absolute inset-x-3 bottom-3 z-10 grid grid-cols-2 gap-2 sm:hidden">
-                        <button type="button" onClick={() => { selectGalleryImage(img); void generate({ prompt: img.prompt, image: img.image_url || img.thumb_url }); }} className="col-span-2 inline-flex items-center justify-center gap-2 rounded-full bg-black/75 px-3 py-2 text-xs font-semibold text-white shadow-lg"><Sparkles size={14} />Generate video</button>
-                        <button type="button" onClick={() => useGalleryImageAsStartFrame(img)} className="inline-flex items-center justify-center gap-1 rounded-full bg-black/75 px-2 py-2 text-xs font-medium text-white backdrop-blur hover:bg-black"><ImageIcon size={13} />Use as start frame</button>
-                        <button type="button" onClick={() => promptForSimilar(img.prompt)} className="inline-flex items-center justify-center gap-1 rounded-full bg-black/75 px-2 py-2 text-xs font-medium text-white backdrop-blur hover:bg-black"><Sparkles size={13} />Prompt for similar</button>
-                        <button type="button" onClick={() => openGalleryImageInStudio(img)} className="inline-flex items-center justify-center gap-1 rounded-full bg-black/75 px-2 py-2 text-xs font-medium text-white backdrop-blur hover:bg-black"><Clapperboard size={13} />Open in editor</button>
-                        <button type="button" disabled={backgroundRemovingID === img.id} onClick={() => void removeGalleryBackground(img)} className="inline-flex items-center justify-center gap-1 rounded-full bg-black/75 px-2 py-2 text-xs font-medium text-white backdrop-blur hover:bg-black disabled:opacity-60">{backgroundRemovingID === img.id ? <Loader2 className="animate-spin" size={13} /> : <WandSparkles size={13} />}Remove BG</button>
-                      </div>
+                      <button
+                        type="button"
+                        aria-label="More image actions"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          const rect = event.currentTarget.getBoundingClientRect();
+                          setGalleryMenu({ item, x: rect.right, y: rect.bottom });
+                        }}
+                        className="absolute right-2 top-2 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white/90 backdrop-blur sm:hidden"
+                      >
+                        <MoreHorizontal size={18} />
+                      </button>
                     </>
                   ) : null}
                 </div>

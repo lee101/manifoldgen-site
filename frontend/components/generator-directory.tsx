@@ -33,13 +33,13 @@ export function GeneratorHeader({ section }: { section: 'Tools' | 'API' }) {
 
   return (
     <header className="sticky top-0 z-30 border-b border-white/15 bg-[#10131a]/90 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-        <Link href="/" className="flex items-center gap-2 font-display text-lg font-700"><img src="/brand/logo-nobg.webp" alt="" className="h-7 w-auto scale-[1.7] brightness-125" /> ManifoldGen</Link>
-        <nav className="flex items-center gap-1 text-sm text-white/70">
-          <Link href="/tools" className={`rounded-full px-3 py-2 hover:text-white ${section === 'Tools' ? 'bg-white/10 text-white' : ''}`}>Tools</Link>
-          <Link href="/api/video-generators" className={`hidden rounded-full px-3 py-2 hover:text-white sm:block ${section === 'API' ? 'bg-white/10 text-white' : ''}`}>API</Link>
-          <Link href="/studio" className="hidden rounded-full px-3 py-2 hover:text-white md:block">Studio</Link>
-          <Link href="/account" className="ml-1 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 font-semibold text-black" data-testid="generator-header-credits">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-5 sm:py-4">
+        <Link href="/" className="flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap font-display text-base font-700 sm:text-lg"><img src="/brand/logo-nobg.webp" alt="" width={40} height={28} className="h-7 w-auto shrink-0 object-contain brightness-125" /> ManifoldGen</Link>
+        <nav className="flex shrink-0 items-center gap-1 text-sm text-white/75" aria-label="Tools navigation">
+          <Link href="/tools" className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full px-3 hover:text-white ${section === 'Tools' ? 'bg-white/10 text-white' : ''}`}>Tools</Link>
+          <Link href="/api/video-generators" className={`hidden min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full px-3 hover:text-white sm:inline-flex ${section === 'API' ? 'bg-white/10 text-white' : ''}`}>API</Link>
+          <Link href="/studio" className="hidden min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full px-3 hover:text-white md:inline-flex">Studio</Link>
+          <Link href="/account" className="ml-1 inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-white px-3.5 text-xs font-semibold text-black sm:px-4 sm:text-sm" data-testid="generator-header-credits">
             {user ? <span className="text-xs">{creditsLabel}</span> : creditsLabel}
           </Link>
         </nav>
