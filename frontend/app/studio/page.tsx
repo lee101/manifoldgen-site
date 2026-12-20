@@ -1552,6 +1552,11 @@ export default function StudioPage() {
   const [error, setError] = useState('');
   const [colorPicking, setColorPicking] = useState('');
   const [propertiesOpen, setPropertiesOpen] = useState(true);
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth <= 1050) {
+      setPropertiesOpen(false);
+    }
+  }, []);
   const colorPickApplyRef = useRef<((hex: string) => void) | null>(null);
 
   useEffect(() => {
@@ -5068,6 +5073,7 @@ export default function StudioPage() {
         asset={asset}
       />)}
       <header className={styles.topbar}>
+        <h1 className="sr-only">ManifoldGen Creative Studio</h1>
         <div className={styles.brandGroup}>
           <button type="button" className={styles.iconButton} aria-label="Menu" aria-expanded={menuOpen} aria-controls="studio-navigation" onClick={() => setMenuOpen((open) => !open)}><Menu size={17} /></button>
           <Link href="/" className={styles.brand} aria-label="Manifold home"><img className={styles.brandMark} src="/brand/logo-mark.webp" alt="" /><span>MANIFOLD</span></Link>

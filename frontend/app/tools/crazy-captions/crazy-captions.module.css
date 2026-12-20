@@ -40,7 +40,7 @@
 .panel { display: grid; gap: 10px; min-width: 0; }
 .box { display: grid; gap: 8px; min-width: 0; padding: 10px; border: 1px solid #2a2740; border-radius: 10px; background: #12111b; }
 .rowBetween { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.rowBetween small, .fine { color: #77718e; font-size: 10.5px; line-height: 1.45; }
+.rowBetween small, .fine { color: #9d97b5; font-size: 11px; line-height: 1.45; }
 .fine { margin: 0; }
 .fieldRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
 .fieldRow label { display: grid; gap: 4px; flex: 1; min-width: 90px; color: #a39fbb; font-size: 10px; font-weight: 700; }
