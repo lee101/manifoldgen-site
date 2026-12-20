@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 // Static export embeds the build id in every page. Next's default is random, which
 // made all ~30k pages differ on every deploy (so every file was re-uploaded to R2).
@@ -40,6 +40,15 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react'],
     inlineCss: true,
+  },
+  webpack(config) {
+    // Prevent duplicate @codemirror/state or @codemirror/view instances from breaking instanceof checks at runtime (e.g. /tools/gemini-tts).
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      '@codemirror/state': resolve(__dirname, 'node_modules/@codemirror/state'),
+      '@codemirror/view': resolve(__dirname, 'node_modules/@codemirror/view'),
+    };
+    return config;
   },
   ...(isExport
     ? {}

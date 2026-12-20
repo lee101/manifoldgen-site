@@ -19,7 +19,7 @@ export default function InviteFriendsPill() {
     }
   }, []);
 
-  if (dismissed || pathname === '/invite' || pathname.startsWith('/studio') || pathname === '/tools') {
+  if (dismissed || pathname === '/invite' || pathname.startsWith('/studio') || pathname === '/tools' || pathname === '/voice') {
     return null;
   }
 
