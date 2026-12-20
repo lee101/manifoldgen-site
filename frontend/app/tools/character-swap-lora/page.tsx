@@ -6,7 +6,7 @@ import { GeneratorHeader } from '@/components/generator-directory';
 import CharacterSwapTool from '../character-swap/CharacterSwapTool';
 
 export const metadata: Metadata = {
-  title: 'Character Swap LoRA — ManifoldGen',
+  title: 'Character Swap LoRA',
   description: 'Replace the people in any video with new characters using MiniMax H3 and a character-swap LoRA: scene, camera and motion kept, original soundtrack on top.',
   alternates: { canonical: '/tools/character-swap-lora' },
 };

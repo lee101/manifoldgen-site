@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ model: st
   const model = videoModel((await params).model);
   if (!model) return {};
   return {
-    title: `${model.name} on ManifoldGen — ${model.tagline.split('.')[0]}`.slice(0, 65),
+    title: `${model.name} — ${model.tagline.split('.')[0]}`.slice(0, 65),
     description: `${model.description.slice(0, 150)}…`,
     alternates: { canonical: `/models/${model.slug}` },
   };

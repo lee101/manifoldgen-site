@@ -3,7 +3,7 @@ import { JsonLd, toolJsonLd } from '@/components/seo/kit';
 import H3ImageTool from './H3ImageTool';
 
 export const metadata: Metadata = {
-  title: 'H3 Image Generator — MiniMax H3 Text to Image — ManifoldGen',
+  title: 'H3 Image Generator — MiniMax H3 Text to Image',
   description: 'Generate high-detail finished frames from text with the MiniMax H3 visual world model, in aspect ratios from square to widescreen.',
   alternates: { canonical: '/tools/h3-image' },
 };

@@ -6,6 +6,12 @@ export const metadata: Metadata = {
   description:
     'What ManifoldGen collects, what stays private, and how your generations, wallet address, and payments are handled.',
   alternates: { canonical: '/privacy' },
+  openGraph: {
+    title: 'Privacy Policy | ManifoldGen',
+    description: 'What ManifoldGen collects, what stays private, and how your generations, wallet address, and payments are handled.',
+    url: '/privacy',
+    images: [{ url: '/brand/manifoldgen-og.webp', width: 1200, height: 630, alt: 'ManifoldGen Privacy Policy' }],
+  },
 };
 
 const sections = [

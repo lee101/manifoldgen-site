@@ -2,7 +2,7 @@ import { JsonLd, toolJsonLd } from '@/components/seo/kit';
 import LyriaSpace from './LyriaSpace';
 
 export const metadata = {
-  title: 'Lyria 3 Music Studio — AI Song Generator — ManifoldGen',
+  title: 'Lyria 3 Music Studio — AI Song Generator',
   description: 'Generate complete songs, instrumentals, loops, and custom-lyric tracks with Google Lyria 3 Pro and Clip, exported as compact Opus audio.',
   alternates: { canonical: '/tools/lyria' },
 };

@@ -6,7 +6,7 @@ import { GeneratorHeader } from '@/components/generator-directory';
 import CharacterSwapTool from './CharacterSwapTool';
 
 export const metadata: Metadata = {
-  title: 'Character Swap Music Video — ManifoldGen',
+  title: 'Character Swap Music Video',
   description: 'Swap the performers in any music video: GPT Image 2 redraws the first frame, MiniMax H3 re-performs every shot, and the original soundtrack is kept.',
   alternates: { canonical: '/tools/character-swap' },
 };

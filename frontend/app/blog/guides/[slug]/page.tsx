@@ -15,7 +15,19 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: GuidePageProps): Promise<Metadata> {
   const { slug } = await params;
   const guide = guides.find((g) => g.slug === slug);
-  return guide ? { title: guide.title, description: guide.excerpt } : { title: 'Guides — ManifoldGen' };
+  return guide
+    ? {
+        title: guide.title,
+        description: guide.excerpt,
+        alternates: { canonical: `/blog/guides/${guide.slug}` },
+        openGraph: {
+          title: `${guide.title} | ManifoldGen`,
+          description: guide.excerpt,
+          url: `/blog/guides/${guide.slug}`,
+          images: [{ url: '/brand/manifoldgen-og.webp', width: 1200, height: 630, alt: guide.title }],
+        },
+      }
+    : { title: 'Guides', alternates: { canonical: '/blog/guides' } };
 }
 
 /** Renders **bold** spans; used by paragraphs, list items, and callouts so emphasis behaves identically everywhere. */

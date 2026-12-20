@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { JsonLd, toolJsonLd } from '@/components/seo/kit';
 
 export const metadata: Metadata = {
-  title: 'AI Video Background Remover — Transparent Video — ManifoldGen',
+  title: 'AI Video Background Remover — Transparent Video',
   description: 'Remove the background from a video and keep the original foreground pixels for a transparent WebM, with audio preserved.',
   alternates: { canonical: '/tools/video-background-remover' },
 };

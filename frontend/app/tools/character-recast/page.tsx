@@ -6,7 +6,7 @@ import { GeneratorHeader } from '@/components/generator-directory';
 import CharacterRecastTool from './CharacterRecastTool';
 
 export const metadata: Metadata = {
-  title: 'Character Recast — ManifoldGen',
+  title: 'Character Recast',
   description: 'Replace the people in a video with new people from reference photos using H3 Max: motion, camera, cuts and soundtrack kept, up to four people, 30 seconds.',
   alternates: { canonical: '/tools/character-recast' },
 };

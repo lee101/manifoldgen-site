@@ -6,7 +6,7 @@ import { GeneratorHeader } from '@/components/generator-directory';
 import AnimeControlTool from '@/components/anime-control/AnimeControlTool';
 
 export const metadata: Metadata = {
-  title: 'Anime Sketch Control — Sketch to Anime Art — ManifoldGen',
+  title: 'Anime Sketch Control — Sketch to Anime Art',
   description: 'Draw a sketch or upload an image and turn its edges into finished anime illustration. $0.12 per image.',
   alternates: { canonical: '/tools/anime-sketch-control' },
 };

@@ -4,7 +4,7 @@ import { IMAGE_MODELS, VIDEO_MODELS } from '@/lib/seo/models';
 import { CtaStrip, PageShell } from '@/components/seo/kit';
 
 export const metadata: Metadata = {
-  title: 'AI Video Models on ManifoldGen — Seedance, Wan, LTX & More',
+  title: 'AI Video Models — Seedance, Wan, LTX & More',
   description:
     'Every AI video and image model on ManifoldGen with prices, resolutions, audio support, and honest strengths. One API key, one credit balance, all models.',
   alternates: { canonical: '/models' },

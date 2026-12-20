@@ -6,7 +6,7 @@ import { GeneratorHeader } from '@/components/generator-directory';
 import AnimeControlTool from '@/components/anime-control/AnimeControlTool';
 
 export const metadata: Metadata = {
-  title: 'Anime Pose Control — 3D Pose to Anime Art — ManifoldGen',
+  title: 'Anime Pose Control — 3D Pose to Anime Art',
   description: 'Pose a 3D puppet or upload a photo and get an anime illustration that follows the pose. Witches, mages, vampires and any character you can describe. $0.08 per image.',
   alternates: { canonical: '/tools/anime-pose-control' },
 };

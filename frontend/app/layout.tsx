@@ -102,12 +102,36 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const structuredData = {
     '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: 'ManifoldGen',
-    url: siteUrl,
-    description: 'A creative AI studio for generating and editing video, images, music, and voice across leading models with one balance.',
-    applicationCategory: 'MultimediaApplication',
-    operatingSystem: 'Web',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': `${siteUrl}/#organization`,
+        name: 'ManifoldGen',
+        url: siteUrl,
+        logo: `${siteUrl}/brand/logo-192.webp`,
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${siteUrl}/#website`,
+        name: 'ManifoldGen',
+        url: siteUrl,
+        publisher: { '@id': `${siteUrl}/#organization` },
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${siteUrl}/search/{search_term_string}`,
+          'query-input': 'required name=search_term_string',
+        },
+      },
+      {
+        '@type': 'SoftwareApplication',
+        name: 'ManifoldGen',
+        url: siteUrl,
+        description: 'A creative AI studio for generating and editing video, images, music, and voice across leading models with one balance.',
+        applicationCategory: 'MultimediaApplication',
+        operatingSystem: 'Web',
+        publisher: { '@id': `${siteUrl}/#organization` },
+      },
+    ],
   };
 
   return (

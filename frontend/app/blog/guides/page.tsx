@@ -3,9 +3,16 @@ import { ArrowLeft, ArrowRight, BookOpen, Compass } from 'lucide-react';
 import { guideSections, guides } from './registry';
 
 export const metadata = {
-  title: 'AI Creation Guides — ManifoldGen',
+  title: 'AI Creation Guides',
   description:
     'Practical guides on making money with AI — faceless channels, ad pipelines, UGC, product photos — plus character consistency, AI personas, scene continuity, ComfyUI thinking, and directing agents.',
+  alternates: { canonical: '/blog/guides' },
+  openGraph: {
+    title: 'AI Creation Guides | ManifoldGen',
+    description: 'Practical playbooks for character consistency, AI personas, scene continuity, and production pipelines.',
+    url: '/blog/guides',
+    images: [{ url: '/brand/manifoldgen-og.webp', width: 1200, height: 630, alt: 'ManifoldGen AI Creation Guides' }],
+  },
 };
 
 export default function GuidesPage() {

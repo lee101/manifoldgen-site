@@ -7,6 +7,13 @@ import { MOTION_TOOLS, PRODUCTION_TOOLS } from '@/lib/production-tools';
 export const metadata = {
   title: 'API Documentation',
   description: 'Build image, native video, music, and AI voice generation into your product with the ManifoldGen API.',
+  alternates: { canonical: '/api' },
+  openGraph: {
+    title: 'API Documentation | ManifoldGen',
+    description: 'Build image, native video, music, and AI voice generation into your product with one API and prepaid balance.',
+    url: '/api',
+    images: [{ url: '/brand/manifoldgen-og.webp', width: 1200, height: 630, alt: 'ManifoldGen API documentation' }],
+  },
 };
 
 const createVideo = `curl https://manifoldgen.com/api/service \\

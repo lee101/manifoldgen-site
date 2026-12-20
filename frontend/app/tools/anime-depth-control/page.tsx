@@ -6,7 +6,7 @@ import { GeneratorHeader } from '@/components/generator-directory';
 import AnimeControlTool from '@/components/anime-control/AnimeControlTool';
 
 export const metadata: Metadata = {
-  title: 'Anime Depth Control — Keep the Scene Geometry — ManifoldGen',
+  title: 'Anime Depth Control — Keep the Scene Geometry',
   description: 'Lock in scene layout and perspective with a depth map from a photo or the 3D studio, then restyle it as anime art. $0.10 per image.',
   alternates: { canonical: '/tools/anime-depth-control' },
 };

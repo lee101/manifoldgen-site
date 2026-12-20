@@ -6,7 +6,7 @@ import { GeneratorHeader } from '@/components/generator-directory';
 import ReferenceVideoTool from './ReferenceVideoTool';
 
 export const metadata: Metadata = {
-  title: 'Reference Video Studio — ManifoldGen',
+  title: 'Reference Video Studio',
   description: 'Direct a video from reference images, a motion video and a soundtrack: Seedance 2.0 follows your choreography, cuts and camera, up to 60 seconds.',
   alternates: { canonical: '/tools/reference-video' },
 };

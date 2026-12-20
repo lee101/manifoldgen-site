@@ -6,7 +6,7 @@ import { GeneratorHeader } from '@/components/generator-directory';
 import OrbitVideoTool from './OrbitVideoTool';
 
 export const metadata: Metadata = {
-  title: '360° Orbit Video Generator — ManifoldGen',
+  title: '360° Orbit Video Generator',
   description: 'Turn one photo into a frozen-time 360° camera orbit that lands back on its first frame: MiniMax H3 with the 360 Orbit LoRA, 3 seconds at 768 x 768.',
   alternates: { canonical: '/tools/orbit-video' },
 };

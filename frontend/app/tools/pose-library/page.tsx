@@ -6,7 +6,7 @@ import { GeneratorHeader } from '@/components/generator-directory';
 import PoseLibrary from '@/components/pose-library/PoseLibrary';
 
 export const metadata: Metadata = {
-  title: 'Pose Library — Searchable Pose References With Depth Maps — ManifoldGen',
+  title: 'Pose Library — Searchable Pose References With Depth Maps',
   description: 'Search 2,000+ mannequin pose references from five camera angles with depth and skeleton maps. Open a pose in the 3D puppet, then draw it in any style.',
   alternates: { canonical: '/tools/pose-library' },
 };

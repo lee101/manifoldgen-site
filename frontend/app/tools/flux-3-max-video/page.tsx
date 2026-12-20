@@ -6,7 +6,7 @@ import { GeneratorHeader } from '@/components/generator-directory';
 import Flux3MaxVideoTool from './Flux3MaxVideoTool';
 
 export const metadata: Metadata = {
-  title: 'FLUX 3 Max Video Generator — ManifoldGen',
+  title: 'FLUX 3 Max Video Generator',
   description: 'Generate video with FLUX 3 Max from text, an image with optional end frame, or up to ten timed keyframes: 5 to 20 seconds, 720p or 1080p, reasoning level, aspect ratio, native audio and seed control.',
   alternates: { canonical: '/tools/flux-3-max-video' },
 };

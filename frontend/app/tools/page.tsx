@@ -7,8 +7,15 @@ import { VIDEO_GENERATORS } from '@/lib/video-generators';
 import styles from './page.module.css';
 
 export const metadata = {
-  title: 'AI Creative Tools — ManifoldGen',
+  title: 'AI Creative Tools',
   description: 'Purpose-built spaces for AI art, image editing, relighting, upscaling, character animation, music, and video finishing.',
+  alternates: { canonical: '/tools' },
+  openGraph: {
+    title: 'AI Creative Tools | ManifoldGen',
+    description: 'Purpose-built spaces for AI art, image editing, relighting, upscaling, character animation, music, and video finishing.',
+    url: '/tools',
+    images: [{ url: '/brand/manifoldgen-og.webp', width: 1200, height: 630, alt: 'ManifoldGen AI creative tools' }],
+  },
 };
 
 const FAMILIES = ['Kling', 'Veo', 'Seedance', 'Wan', 'LTX', 'Manifold', 'Happy Horse', 'Pruna', 'RA2V'];

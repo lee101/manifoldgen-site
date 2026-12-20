@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { ImageUtilityWorkspace } from '@/components/image-utility-workspace';
 
 export const metadata: Metadata = {
-  title: 'Smart Resize - AI Image Resizer - ManifoldGen',
+  title: 'Smart Resize - AI Image Resizer',
   description: 'Recompose images for stories, posts and banners with exact target dimensions. AI Smart Resize adapts the composition instead of stretching your photo.',
   alternates: { canonical: '/tools/smart-resize' },
 };

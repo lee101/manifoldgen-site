@@ -6,7 +6,7 @@ import { MCP_SETUP, MOTION_TOOLS, PRODUCTION_SUITE, PRODUCTION_TOOLS } from '@/l
 import styles from '@/components/production/production.module.css';
 
 export const metadata: Metadata = {
-  title: 'Production Suite: Hosted Blender, 3D, Vector and Cleanup Tools — ManifoldGen',
+  title: 'Production Suite: Hosted Blender, 3D, Vector and Cleanup Tools',
   description: 'Destruction sims, exploded views, toon shading, remote Blender scenes, image to 3D, vectorize and shot cleanup. Editable outputs, one API and an MCP server for agents.',
   alternates: { canonical: '/tools/production' },
 };

@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { ProductionTool } from '@/components/production-tool';
 
 export const metadata: Metadata = {
-  title: 'Color Grade - Free Online Video Color Grading & LUTs - ManifoldGen',
+  title: 'Color Grade - Free Online Video Color Grading & LUTs',
   description: 'Grade images and videos in your browser with lift/gamma/gain wheels, RGB curves, .cube LUT import and export, reference matching and film looks. Free, GPU-accelerated, nothing uploads.',
   alternates: { canonical: '/tools/color-grade' },
 };

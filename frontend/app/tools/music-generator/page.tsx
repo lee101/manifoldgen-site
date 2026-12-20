@@ -2,7 +2,7 @@ import { JsonLd, toolJsonLd } from '@/components/seo/kit';
 import MusicTool from './MusicTool';
 
 export const metadata = {
-  title: 'AI Music Generator — Songs and Instrumentals — ManifoldGen',
+  title: 'AI Music Generator — Songs and Instrumentals',
   description: 'Describe a song in plain English, create an arrangement and lyrics, then generate the full track with AI Music Generator.',
   alternates: { canonical: '/tools/music-generator' },
 };

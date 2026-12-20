@@ -116,7 +116,7 @@ describe('character swap page registrations', () => {
   test('exact page renders the exact lane with its metadata', () => {
     const page = read('app/tools/character-swap-exact/page.tsx');
     expect(page).toContain('<CharacterSwapTool lane="exact" />');
-    expect(page).toContain('Exact Motion Character Swap — ManifoldGen');
+    expect(page).toContain("title: 'Exact Motion Character Swap'");
     expect(page).toContain('pose-exact motion transfer');
     expect(page).toContain('/tools/character-swap-exact');
     expect(page).toContain("from '../character-swap/CharacterSwapTool'");
@@ -125,7 +125,7 @@ describe('character swap page registrations', () => {
   test('lora page renders the lora lane with its metadata', () => {
     const page = read('app/tools/character-swap-lora/page.tsx');
     expect(page).toContain('<CharacterSwapTool lane="lora" />');
-    expect(page).toContain('Character Swap LoRA — ManifoldGen');
+    expect(page).toContain("title: 'Character Swap LoRA'");
     expect(page).toContain('/tools/character-swap-lora');
     expect(page).toContain("from '../character-swap/CharacterSwapTool'");
   });

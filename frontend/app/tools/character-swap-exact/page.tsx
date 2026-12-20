@@ -6,7 +6,7 @@ import { GeneratorHeader } from '@/components/generator-directory';
 import CharacterSwapTool from '../character-swap/CharacterSwapTool';
 
 export const metadata: Metadata = {
-  title: 'Exact Motion Character Swap — ManifoldGen',
+  title: 'Exact Motion Character Swap',
   description: 'Replace each performer in a music video with pose-exact motion transfer: identical choreography, cuts and camera, original soundtrack.',
   alternates: { canonical: '/tools/character-swap-exact' },
 };

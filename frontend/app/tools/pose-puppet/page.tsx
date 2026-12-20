@@ -6,7 +6,7 @@ import { GeneratorHeader } from '@/components/generator-directory';
 import PosePuppet from '@/components/pose-library/PosePuppet';
 
 export const metadata: Metadata = {
-  title: 'Pose Puppet — Pose 1 to 3 Characters in 3D — ManifoldGen',
+  title: 'Pose Puppet — Pose 1 to 3 Characters in 3D',
   description: 'Pose up to three man and woman puppets in 3D with IK, move, turn and resize them, take a screenshot or a depth map, then draw the scene in any style.',
   alternates: { canonical: '/tools/pose-puppet' },
 };

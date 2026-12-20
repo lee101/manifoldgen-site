@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { ImageUtilityWorkspace } from '@/components/image-utility-workspace';
 
 export const metadata: Metadata = {
-  title: 'AI Image Background Remover - ManifoldGen',
+  title: 'AI Image Background Remover',
   description: 'Remove backgrounds from photos, products and characters with BiRefNet. Download a transparent PNG without redrawing your subject.',
   alternates: { canonical: '/tools/image-background-remover' },
 };

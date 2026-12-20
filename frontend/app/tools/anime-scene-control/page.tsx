@@ -6,7 +6,7 @@ import { GeneratorHeader } from '@/components/generator-directory';
 import AnimeControlTool from '@/components/anime-control/AnimeControlTool';
 
 export const metadata: Metadata = {
-  title: 'Anime Scene Control — Regions and 3D Pose — ManifoldGen',
+  title: 'Anime Scene Control — Regions and 3D Pose',
   description: 'Paint colour regions and pose several 3D puppets to lay out multi-character anime scenes. $0.10 per image.',
   alternates: { canonical: '/tools/anime-scene-control' },
 };

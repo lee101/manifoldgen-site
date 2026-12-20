@@ -7,14 +7,14 @@ export const metadata = {
   description: 'Practical guides for AI video: scripts to video, realism, TikTok content, documentaries, product shots, faceless channels, character consistency, and camera control — every example generated with ManifoldGen.',
   alternates: { canonical: '/blog' },
   openGraph: {
-    title: 'ManifoldGen Blog — AI Video Guides',
+    title: 'AI Video Guides & Blog',
     description: 'AI video guides with real prompts and real outputs. Generated with ManifoldGen.',
     url: 'https://manifoldgen.com/blog',
     images: [{ url: 'https://manifoldgen.com/blog/og/index.webp', width: 1200, height: 630, alt: 'ManifoldGen blog' }],
   },
   twitter: {
     card: 'summary_large_image' as const,
-    title: 'ManifoldGen Blog — AI Video Guides',
+    title: 'AI Video Guides & Blog',
     description: 'AI video guides with real prompts and real outputs.',
     images: ['https://manifoldgen.com/blog/og/index.webp'],
   },

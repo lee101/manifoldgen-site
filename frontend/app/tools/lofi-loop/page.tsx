@@ -6,7 +6,7 @@ import { GeneratorHeader } from '@/components/generator-directory';
 import LofiLoopTool from './LofiLoopTool';
 
 export const metadata: Metadata = {
-  title: 'Lofi Loop Video Maker — ManifoldGen',
+  title: 'Lofi Loop Video Maker',
   description: 'Turn any song into a seamless looping lofi environment video with generated cover art, parallax motion, and an audio-visualizer overlay.',
   alternates: { canonical: '/tools/lofi-loop' },
 };
