@@ -8,6 +8,12 @@ export const metadata: Metadata = {
   description:
     'Programmatic playbooks for AI video: product ads, UGC, TikTok, YouTube Shorts, music videos, VFX, anime and more — with model picks, prices, and real examples.',
   alternates: { canonical: '/ai-video-generator' },
+  openGraph: {
+    title: 'AI Video Generator for Every Job | ManifoldGen',
+    description: 'Playbooks for product ads, UGC, TikTok, YouTube Shorts, music videos, VFX, and anime.',
+    url: '/ai-video-generator',
+    images: [{ url: '/brand/manifoldgen-og.webp', width: 1200, height: 630, alt: 'ManifoldGen AI video use cases' }],
+  },
 };
 
 export default function UseCaseIndex() {

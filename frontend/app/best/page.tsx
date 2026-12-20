@@ -9,6 +9,12 @@ export const metadata: Metadata = {
   description:
     'Direct answers to the questions buyers actually ask: best AI video generator, cheapest clips, native audio, most models in one API — backed by published prices.',
   alternates: { canonical: '/best' },
+  openGraph: {
+    title: 'AI Video Generator Answers | ManifoldGen',
+    description: 'Direct, price-backed answers on the best, cheapest, and fastest AI video generators.',
+    url: '/best',
+    images: [{ url: '/brand/manifoldgen-og.webp', width: 1200, height: 630, alt: 'ManifoldGen AI video generator answers' }],
+  },
 };
 
 export default function BestIndex() {

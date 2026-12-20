@@ -8,6 +8,12 @@ export const metadata: Metadata = {
   description:
     'We ran the exact same prompts through Manifold H3, Seedance 2, Seedance Fast, LTX 2 and Wan. Real generations, measured speed, per-category winners — watch every model fight on identical inputs.',
   alternates: { canonical: '/leaderboard' },
+  openGraph: {
+    title: 'AI Video Model Leaderboard (2026) | ManifoldGen',
+    description: 'Same-prompt benchmark of AI video models with real generated clips and measured speed.',
+    url: '/leaderboard',
+    images: [{ url: '/brand/manifoldgen-og.webp', width: 1200, height: 630, alt: 'ManifoldGen AI Video Model Leaderboard' }],
+  },
 };
 
 const UPDATED = 'August 2026';
@@ -37,7 +43,7 @@ export default function LeaderboardPage() {
       <section className="mx-auto max-w-6xl px-5 pb-10 pt-14 sm:pt-20">
         <p className="text-xs font-semibold tracking-[.14em] text-[#bcb2ff]">INDEPENDENT BENCHMARK · UPDATED {UPDATED.toUpperCase()}</p>
         <h1 className="mt-4 max-w-4xl font-display text-4xl font-700 tracking-tight sm:text-6xl">AI Video Model Leaderboard</h1>
-        <p className="mt-5 max-w-3xl text-lg leading-8 text-white/55">
+        <p className="mt-5 max-w-3xl text-lg leading-8 text-white/70">
           Which AI video model is actually best? We stopped arguing and ran the same prompts through
           {' '}Manifold H3, Seedance 2, Seedance 2 Fast, LTX 2 and Wan. Every clip below is a real generation from
           ManifoldGen — identical inputs, measured speed, winner picked from the outputs you can watch.

@@ -9,6 +9,12 @@ export const metadata: Metadata = {
   description:
     'Head-to-head AI video and image model comparisons on real ManifoldGen output: prices per clip, resolution, audio, and which model wins for which job.',
   alternates: { canonical: '/compare' },
+  openGraph: {
+    title: 'AI Model Comparisons | ManifoldGen',
+    description: 'Head-to-head AI video and image model comparisons with published per-clip pricing and real gallery outputs.',
+    url: '/compare',
+    images: [{ url: '/brand/manifoldgen-og.webp', width: 1200, height: 630, alt: 'ManifoldGen AI model comparisons' }],
+  },
 };
 
 export default function CompareIndex() {

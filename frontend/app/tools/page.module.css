@@ -42,3 +42,4 @@
 .hero{grid-column:span 2;grid-row:span 1}.wide{grid-column:span 2;grid-row:span 1}.tall{grid-row:span 1}
 .copy{padding:9px}.copy h2{font-size:14px}.hero .copy h2{font-size:19px}.copy small,.hero .copy p{display:none}.tag{left:7px;top:7px}
 }
+@media(max-width:380px){.count{display:none}.bar{gap:8px;padding:0 8px 0 10px}}

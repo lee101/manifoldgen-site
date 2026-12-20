@@ -8,6 +8,12 @@ export const metadata: Metadata = {
   description:
     'Every AI video and image model on ManifoldGen with prices, resolutions, audio support, and honest strengths. One API key, one credit balance, all models.',
   alternates: { canonical: '/models' },
+  openGraph: {
+    title: 'AI Video Models | ManifoldGen',
+    description: 'Every AI video and image model on ManifoldGen with prices, resolutions, audio support, and strengths.',
+    url: '/models',
+    images: [{ url: '/brand/manifoldgen-og.webp', width: 1200, height: 630, alt: 'ManifoldGen AI model directory' }],
+  },
 };
 
 const MODE = { text: 'Text to video', image: 'Image to video', reference: 'Reference to video' } as const;

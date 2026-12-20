@@ -67,5 +67,39 @@ describe('SEO metadata invariants', () => {
     expect(existsSync(join(FRONTEND, 'app/not-found.tsx'))).toBe(true);
     const sitemap = readFileSync(join(FRONTEND, 'app/sitemap.ts'), 'utf8');
     expect(sitemap).toContain("'/terms'");
+    for (const slug of ['anime-depth-control', 'anime-pose-control', 'anime-scene-control', 'anime-sketch-control', 'lyric-music', 'music-restyle', 'pose-library', 'pose-puppet', 'voice-enhancer']) {
+      expect(sitemap).toContain(`'${slug}'`);
+    }
+  });
+
+  test('brand hero poster and compact logo exist and stay lightweight', () => {
+    const poster = join(FRONTEND, 'public/brand/hero-poster.webp');
+    const logo = join(FRONTEND, 'public/brand/logo-nobg-sm.webp');
+    expect(existsSync(poster)).toBe(true);
+    expect(existsSync(logo)).toBe(true);
+    expect(statSync(poster).size).toBeLessThan(40 * 1024);
+    expect(statSync(logo).size).toBeLessThan(10 * 1024);
+  });
+
+  test('top-level hub routes define openGraph with explicit images', () => {
+    for (const rel of [
+      'app/tools/page.tsx',
+      'app/api/page.tsx',
+      'app/studio/layout.tsx',
+      'app/account/layout.tsx',
+      'app/privacy/page.tsx',
+      'app/terms/page.tsx',
+      'app/compare/page.tsx',
+      'app/best/page.tsx',
+      'app/models/page.tsx',
+      'app/ai-video-generator/page.tsx',
+      'app/prompts/page.tsx',
+      'app/leaderboard/page.tsx',
+      'app/invite/page.tsx',
+    ]) {
+      const src = readFileSync(join(FRONTEND, rel), 'utf8');
+      expect(src).toContain('openGraph');
+      expect(src).toContain('manifoldgen-og.webp');
+    }
   });
 });

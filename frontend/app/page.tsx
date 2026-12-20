@@ -1131,14 +1131,14 @@ export default function HomePage() {
   }, []);
 
   const [logoOk, setLogoOk] = useState(true);
-  const logoSrc = '/brand/logo-nobg.webp';
+  const logoSrc = '/brand/logo-nobg-sm.webp';
 
   // Keep the landing experience deterministic: user-selected and newly
   // generated videos take precedence over the curated lighthouse hero clip.
   const resultUrl = job?.result_url || HOMEPAGE_HERO_VIDEO_URL;
   const activeGenerationTasks = generationTasks.filter((task) => !['completed', 'failed'].includes(task.status));
   // A local, cacheable poster protects LCP from slow API/gallery responses.
-  const heroImage = '/brand/manifoldgen-og.webp';
+  const heroImage = '/brand/hero-poster.webp';
   const musicVideos = featuredVideos.filter((video) => video.music_video || video.service === 'music_video');
   const galleryFeed = useMemo<GalleryFeedItem[]>(() => {
     const videos = featuredVideos.filter((video) => !video.music_video && video.service !== 'music_video');
@@ -2095,7 +2095,7 @@ export default function HomePage() {
               <div className="absolute bottom-4 left-5 right-5">
                 <div className="flex items-center gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/brand/logo-nobg.webp" alt="" className="h-10 w-auto object-contain brightness-125" />
+                  <img src="/brand/logo-nobg-sm.webp" alt="" className="h-10 w-auto object-contain brightness-125" />
                   <div className="font-display text-3xl font-800 tracking-tight">ManifoldGen</div>
                 </div>
                 {!checkoutStep && (

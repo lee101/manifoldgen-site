@@ -8,6 +8,12 @@ export const metadata: Metadata = {
   title: 'Invite Friends — Give $5, Get $5 in Generation Credits',
   description: 'Invite another creator to ManifoldGen. After their first successful purchase, you both receive $5 in AI video, image, music, and voice generation credits.',
   alternates: { canonical: '/invite' },
+  openGraph: {
+    title: 'Give $5, Get $5 in Credits | ManifoldGen',
+    description: 'Invite a creator to ManifoldGen. When they make their first purchase, you both earn $5 in generation credits.',
+    url: '/invite',
+    images: [{ url: '/brand/manifoldgen-og.webp', width: 1200, height: 630, alt: 'ManifoldGen creator referrals' }],
+  },
 };
 
 export default function InvitePage() {
