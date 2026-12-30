@@ -51,7 +51,7 @@ test-cli:
 
 test-py:
 	uv run --no-project --python 3.12 --with pytest --with boto3 --with psycopg2-binary --with pillow --with requests \
-		python -m pytest -q tests scripts/test_*.py monitoring/tests
+		python -m pytest -q tests scripts/test_*.py
 
 test-go:
 	cd server && go test ./...

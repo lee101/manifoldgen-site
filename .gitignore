@@ -35,7 +35,6 @@ visualbench/results/video-background-alpha-20260816/*
 !visualbench/results/video-background-alpha-20260816/tool-green-preview.png
 .local-gallery-images/
 frontend/.next-playwright/
-monitoring
 scripts/prompts/manifold-gallery-100k.jsonl
 scripts/prompts/manifold-gallery-augmented.jsonl
 .trash/
@@ -103,3 +102,9 @@ downloader/
 # agent/video-creation test output
 results/
 vampirewellington/
+
+# Host operations are maintained outside public source.
+/monitoring/
+/.monitoring/
+/monitors/
+/monitor/

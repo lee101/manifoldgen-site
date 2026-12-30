@@ -9,7 +9,7 @@ from unittest import mock
 
 
 def load_generator():
-    path = Path(__file__).resolve().parents[2] / "scripts" / "gen_gallery_local.py"
+    path = Path(__file__).resolve().parents[1] / "scripts" / "gen_gallery_local.py"
     spec = importlib.util.spec_from_file_location("manifold_h3_gallery_generator", path)
     module = importlib.util.module_from_spec(spec)
     assert spec.loader
