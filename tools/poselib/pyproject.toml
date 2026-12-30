@@ -2,8 +2,8 @@
 name = "poselib"
 version = "0.1.0"
 description = "Pose library: import shisei CC0 mannequin poses, depth maps, search manifest"
-requires-python = ">=3.10"
-dependencies = ["numpy>=1.26", "pillow>=10", "opencv-python-headless>=4.9", "torch", "transformers>=4.50"]
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "pillow>=13.0.0", "opencv-python-headless>=4.9", "torch", "transformers>=4.50"]
 
 [project.scripts]
 poselib = "poselib.cli:main"

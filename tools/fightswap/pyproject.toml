@@ -2,8 +2,8 @@
 name = "fightswap"
 version = "0.1.0"
 description = "Fight-scene character swap kit: shot cutting, cast detection, per-shot reference boards, RunPod swap, voice clone and re-mix"
-requires-python = ">=3.10"
-dependencies = ["numpy", "pillow", "opencv-python-headless", "requests", "filmkit"]
+requires-python = ">=3.11"
+dependencies = ["numpy", "pillow>=13.0.0", "opencv-python-headless", "requests", "filmkit"]
 
 [tool.uv.sources]
 filmkit = { path = "../filmkit", editable = true }
