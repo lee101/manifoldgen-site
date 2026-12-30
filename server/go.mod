@@ -13,7 +13,6 @@ require (
 	github.com/yuin/goldmark v1.8.7
 	golang.org/x/crypto v0.57.0
 	golang.org/x/image v0.46.0
-	runpodbroker v0.0.0
 )
 
 require (
@@ -31,5 +30,3 @@ require (
 	golang.org/x/text v0.42.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
-
-replace runpodbroker => ./third_party/runpodbroker
