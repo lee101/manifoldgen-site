@@ -296,13 +296,7 @@ See `deploy/manifoldgen.service` and `deploy/nginx-manifoldgen.conf`.
 `./deploy.sh` installs the server binary, syncs `frontend/out`, and rsyncs `emails/`.
 Set `DIST_DIR` to `frontend/out` after `NEXT_OUTPUT=export bun run build`.
 
-## Monitoring
-
-`monitoring/` runs confirmed-error-gated frontend and backend checks plus a real
-H3 video canary every 12 hours. Repair agents use `gpt-5.6-sol` at high reasoning
-and start only for deduplicated, confirmed failures. See
-[`monitoring/README.md`](monitoring/README.md) for schedules, safeguards, and
-manual check-only commands.
+Production monitoring is managed separately from the public application.
 
 ## Visualbench
 
