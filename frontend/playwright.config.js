@@ -30,7 +30,10 @@ module.exports = defineConfig({
       ...(chromiumExecutable ? { executablePath: chromiumExecutable } : {}),
       // Exercise the same GPU/WebCodecs path used by the studio instead of
       // silently benchmarking Chromium's SwiftShader software renderer.
-      args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=gl', '--enable-features=VaapiVideoDecoder,VaapiVideoEncoder'],
+      args: [
+        '--disable-features=MediaRouter,DialMediaRouteProvider',
+        '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=gl', '--enable-features=VaapiVideoDecoder,VaapiVideoEncoder',
+      ],
     },
   },
   projects: [

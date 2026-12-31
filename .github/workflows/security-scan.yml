@@ -19,46 +19,66 @@ concurrency:
 jobs:
   osv-deps:
     name: Dependency vulnerabilities (OSV)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install osv-scanner
         run: |
           VER="2.8.0"
           OSV_URL="https://github.com/google/osv-scanner/releases/download/v${VER}/osv-scanner_linux_amd64"
-          curl -fsSL "$OSV_URL" -o /tmp/osv-scanner
-          chmod +x /tmp/osv-scanner
-          sudo mv /tmp/osv-scanner /usr/local/bin/osv-scanner
-          osv-scanner --version
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' "$OSV_URL" -o osv-scanner
+          echo "8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494  osv-scanner" | sha256sum -c -
+          chmod +x osv-scanner
+          ./osv-scanner --version
 
       - name: Scan dependencies (JSON report)
         id: scan
-        continue-on-error: true
         run: |
-          osv-scanner scan source -r --format=json --output=osv-report.json . || true
-          test -s osv-report.json || echo '{"results":[]}' > osv-report.json
+          rc=0
+          "$RUNNER_TEMP/osv-scanner" scan source -r --all-packages --format=json \
+            --output-file "$RUNNER_TEMP/osv-report.json" . 2>"$RUNNER_TEMP/osv.log" || rc=$?
+          # Exit 1 means findings, not an operational failure.
+          if (( rc > 1 )); then
+            echo "::error::OSV scan failed (exit $rc)"
+            exit "$rc"
+          fi
+          test -s "$RUNNER_TEMP/osv-report.json"
+          echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
 
       - name: Upload OSV report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: osv-report
-          path: osv-report.json
+          path: ${{ runner.temp }}/osv-report.json
+          if-no-files-found: error
           retention-days: 14
 
       - name: Summarize and fail on HIGH/CRITICAL
+        env:
+          OSV_EXIT: ${{ steps.scan.outputs.exit_code }}
         run: |
-          python3 - <<'PY'
+          python3 -I - <<'PY'
           import json, os, sys
+          from pathlib import Path
 
-          with open("osv-report.json") as f:
+          temp = Path(os.environ["RUNNER_TEMP"])
+          with (temp / "osv-report.json").open() as f:
               data = json.load(f)
+          if not isinstance(data.get("results"), list) or not any(r.get("packages") for r in data["results"]):
+              sys.exit("OSV did not return a package inventory")
+          incomplete = any("Error running " in line or "failed resolution for " in line
+                           for line in (temp / "osv.log").read_text().splitlines())
 
           high_or_crit = []
           medium = []
           other = []
+          high_groups = 0
 
           def sev_label(vuln):
               # Prefer database_specific.severity if present
@@ -87,6 +107,8 @@ jobs:
                   pinfo = pkg.get("package") or {}
                   pname = pinfo.get("name", "?")
                   pver = pinfo.get("version", "?")
+                  # OSV calculates group scores even when entries contain only CVSS vectors.
+                  high_groups += sum(float(g.get("max_severity") or 0) >= 7 for g in pkg.get("groups") or [])
                   for vuln in pkg.get("vulnerabilities") or []:
                       vid = vuln.get("id", "?")
                       sev = sev_label(vuln)
@@ -104,6 +126,7 @@ jobs:
               f"- CRITICAL/HIGH: **{len(high_or_crit)}**",
               f"- MEDIUM: **{len(medium)}**",
               f"- LOW/UNKNOWN: **{len(other)}**",
+              f"- Groups with CVSS >= 7: **{high_groups}**",
           ]
           if high_or_crit:
               lines.append("\n#### CRITICAL / HIGH")
@@ -117,39 +140,45 @@ jobs:
               with open(summary_path, "a") as sf:
                   sf.write(text)
 
-          if high_or_crit:
+          if incomplete:
+              sys.exit("OSV reported incomplete dependency resolution")
+          if os.environ["OSV_EXIT"] == "1" and not (high_or_crit or medium or other):
+              sys.exit("OSV returned a nonzero status without findings")
+          if high_or_crit or high_groups:
               sys.exit(1)
           PY
 
   secrets:
     name: Secret scan (gitleaks)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Install gitleaks
         run: |
           VER="8.30.1"
-          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${VER}/gitleaks_${VER}_linux_x64.tar.gz" -o /tmp/gitleaks.tgz
-          tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks
-          rm -f /tmp/gitleaks.tgz
-          gitleaks version
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' "https://github.com/gitleaks/gitleaks/releases/download/v${VER}/gitleaks_${VER}_linux_x64.tar.gz" -o gitleaks.tgz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz" | sha256sum -c -
+          tar -xzf gitleaks.tgz gitleaks
+          ./gitleaks version
 
       - name: Run gitleaks on git history
         run: |
-          ARGS=(git --no-banner --redact --report-format json --report-path gitleaks-report.json)
+          ARGS=(git --no-banner --redact --report-format json --report-path "$RUNNER_TEMP/gitleaks-report.json")
           if [ -f .gitleaks.toml ]; then
             ARGS+=(--config .gitleaks.toml)
           fi
-          gitleaks "${ARGS[@]}" .
+          "$RUNNER_TEMP/gitleaks" "${ARGS[@]}" .
 
       - name: Upload gitleaks report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: gitleaks-report
-          path: gitleaks-report.json
+          path: ${{ runner.temp }}/gitleaks-report.json
           retention-days: 14

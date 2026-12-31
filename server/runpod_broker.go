@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"runpodbroker"
+	"manifoldgen-site/third_party/runpodbroker"
 )
 
 // Batch-first Runpod compute (https://docs.runpod.io/serverless/batch-jobs):
