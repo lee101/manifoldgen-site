@@ -36,8 +36,8 @@ See [the MCP and skill guide](docs/manifoldgen-mcp-and-skill.md).
 Install the tracked Git hooks once with `make hooks`. Commits run fast Go
 format/tests and frontend type checks. Pushes that touch frontend or browser-gate
 files additionally run the fast mocked Studio browser suite; server-only and
-docs-only pushes skip Chromium. The GPU/WebGL export benchmarks remain in the
-full browser suite run by CI. Use `make check-fast` or `make verify` to run
+docs-only pushes skip Chromium. The GPU/WebGL export benchmarks remain
+opt-in. Use `make check-fast` or `make verify` to run
 those fast gates manually; `make test-studio-full` runs the complete browser
 suite. Hook browser tests use two workers by default; override that with
 `PLAYWRIGHT_WORKERS=1` (or another small value).
@@ -320,14 +320,35 @@ VISUALBENCH_BASE_URL=http://127.0.0.1:3219 VISUALBENCH_GALLERY_ONLY=1 \
 
 ## CI
 
-Every pull request and push to `main` runs secret scanning, Go module/format/vet/race/build checks, a production frontend build (including TypeScript validation), and mocked Playwright coverage for the Studio and API docs. Browser traces and reports are retained for seven days on failure.
-
-Run the closest checks locally with:
+Pull requests and pushes to `main` run secret scanning, Go module verification,
+formatting, vet, compilation, CPU contracts, loopback mocks, TypeScript and
+frontend unit tests. The separate Security Scan workflow is unchanged.
+Use Go 1.27.5 and Bun 1.4.0. Only dependency setup needs registry access:
 
 ```bash
-(cd server && go vet ./... && go test -race ./... && go build ./...)
-(cd frontend && bun run build && bunx playwright test tests/e2e/studio-media.spec.js tests/e2e/api-pricing.spec.js)
+(cd server && go mod download && go mod verify)
+(cd frontend && bun install --frozen-lockfile --ignore-scripts)
+(cd server && export GOPROXY=off && go vet -mod=readonly ./... && go build -mod=readonly ./...)
+bash scripts/test-cpu.sh
+(cd frontend && bun run typecheck && bun run test:unit)
 ```
+
+For the H3 contract alone, run this with the Go module cache populated:
+
+```bash
+cd server
+GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOMAXPROCS=2 go test -buildvcs=false -mod=readonly -p=1 -count=1 -timeout=30s -run '^TestCPUAIContract$' .
+```
+
+It checks request normalization, quoted credits, payment rejection and job
+timeouts, not model quality or GPU performance. No API keys, database, model
+weights or worker are needed. The CI script also checks that each selected
+test actually passed. The vendored broker is a normal Go subpackage so its
+loopback tests run without a synthetic module version.
+
+For the full race suite, production export and mocked Studio/API browser
+checks, choose **CI → Run workflow → deep**. Browser failure reports and
+traces are retained for seven days. Fast checks alone do not certify a release.
 
 ## Worker job logs (private bucket)
 

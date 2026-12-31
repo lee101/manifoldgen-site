@@ -3,6 +3,7 @@ const fs = require('fs');
 const os = require('os');
 const { execFileSync } = require('child_process');
 const { test, expect } = require('@playwright/test');
+const { STUDIO_PROJECT_VERSION } = require('../../lib/studio-projects.ts');
 
 const VIDEO = path.resolve(__dirname, '../../public/showcase/h3-loop-glass-torus.webm');
 const IMAGE = path.resolve(__dirname, '../../public/images/logo.png');
@@ -647,7 +648,7 @@ test('persisted history keeps distinct media revisions and restores the old text
   const document = saves.at(-1).document;
   const previous = document.history.undo.at(-1).assets[0];
   const current = document.assets[0];
-  expect(document.version).toBe(5);
+  expect(document.version).toBe(STUDIO_PROJECT_VERSION);
   expect(previous.mediaID).toBeTruthy();
   expect(current.mediaID).toBeTruthy();
   expect(previous.mediaID).not.toBe(current.mediaID);
@@ -1203,7 +1204,7 @@ test('visual clips stack across timeline layers with vertical dragging and brack
   await page.keyboard.press('Control+BracketLeft');
 
   await expect.poll(() => saves.at(-1)?.document?.assets?.map((asset) => asset.visualTrack)).toEqual([2, 1]);
-  expect(saves.at(-1).document.version).toBe(5);
+  expect(saves.at(-1).document.version).toBe(STUDIO_PROJECT_VERSION);
 });
 
 test('timeline copy paste aligns groups to the playhead and accepts dropped media', async ({ page }) => {
@@ -1366,7 +1367,7 @@ test('design resolution, A1 gain, and timeline height are project-level controls
 
   await page.getByTestId('studio-a1-volume').fill('0.72');
   await expect.poll(() => saves.at(-1)?.document).toMatchObject({
-    version: 5,
+    version: STUDIO_PROJECT_VERSION,
     canvas: { width: 1080, height: 1920 },
     audioTrackVolume: 0.72,
   });
