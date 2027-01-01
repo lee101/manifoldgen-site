@@ -209,25 +209,20 @@ cd ..
 echo "  ✓ Frontend built"
 
 # Precomputed translations: localized static pages under frontend/out/<lang>/.
-# Best-effort — a failure ships the English site unchanged.
-i18n_run() {
-  if command -v bun >/dev/null 2>&1; then
-    (cd frontend && bun scripts/i18n-build.ts)
-  elif [ -f frontend/node_modules/.bin/tsx ]; then
-    (cd frontend && ./node_modules/.bin/tsx scripts/i18n-build.ts)
-  else
-    echo "  ⚠ no bun/tsx available; skipping i18n-build"
-    return 1
-  fi
-}
-if i18n_run; then
-  (cd frontend && bun scripts/normalize-runtime.ts out)
-  echo "  ✓ Localized pages generated"
-else
-  echo "  ⚠ i18n-build failed; shipping English-only"
-fi
+# A partial build would remove published languages during the subsequent sync.
+(
+  cd frontend
+  bun scripts/i18n-extract.ts --check
+  bun scripts/i18n-check.ts
+  bun scripts/i18n-build.ts --strict
+  bun scripts/normalize-runtime.ts out
+)
+echo "  ✓ Localized pages generated"
 
 python3 scripts/check_site_links.py frontend/out
+if [ "$SKIP_LOCAL_INSTALL" = "0" ]; then
+  timeout 120 node frontend/tests/e2e/localized-export.cjs
+fi
 
 SERVER_BUILD_FLAGS=()
 GPU_SEARCH_ENABLED=0

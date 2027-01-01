@@ -48,12 +48,17 @@ hashes are browser-dependent: the Chrome 159 software fixture was produced
 by the original renderer at `5a89c737`, not by blessing the current output.
 Verify a new browser against that reference before adding another fixture.
 
-Translation coverage is separate from publication. The 13 articles in
-`frontend/translations/pending-review.json` contain local Argos Translate
-drafts with manually edited labels; check terminology, API identifiers,
-prices and examples against English before removing a locale from a route.
-The export skips pending translations, including their hreflang entries.
-Links to those articles remain in English until the translation is approved.
+Translation coverage is separate from publication. In `frontend/`, run
+`bun scripts/i18n-extract.ts --check` to detect source changes, then
+`bun scripts/i18n-check.ts` to check coverage, scripts, stale copy, English
+echoes, decimal prices and API identifiers. These are mechanical checks,
+not a native-speaker review. The production articles use locally generated
+Argos translations with manual edits. To hold a translation for review,
+add a route and its language codes to `translations/pending-review.json`,
+for example `{"/blog/example":["de"]}`. The export omits that variant from
+navigation and hreflang. After the localized export, run
+`node tests/e2e/localized-export.cjs` to check the blog and a guide in all
+languages in Chromium. Additional article paths are accepted as arguments.
 
 To bypass only the pre-push browser suite once, run
 `MANIFOLDGEN_SKIP_HOOK_E2E=1 git push`. To keep it disabled in this checkout,

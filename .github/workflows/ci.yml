@@ -72,7 +72,9 @@ jobs:
         run: bun run build
       - name: Check internal links in English and localized exports
         run: |
-          bun scripts/i18n-build.ts
+          bun scripts/i18n-extract.ts --check
+          bun scripts/i18n-check.ts
+          bun scripts/i18n-build.ts --strict
           python3 ../scripts/check_site_links.py out
 
   studio-e2e:

@@ -33,7 +33,7 @@ export const KEEP_AS_IS_TERMS = [
   'ManifoldGen', 'Manifold H3', 'Manifold Video', 'Manifold', 'Seedance 2 Fast', 'Seedance 2',
   'Seedance Fast', 'Seedance', 'LTX 2', 'LTX', 'Wan', 'Kling', 'Veo', 'Happy Horse',
   'Higgsfield', 'ByteDance', 'Alibaba', 'MiniMax', 'Google', 'OpenAI', 'Black Forest Labs',
-  'Lightricks', 'RA2V', 'FLUX.2', 'Flux', 'GPT Image', 'Grok Imagine', 'Nano Banana',
+  'Lightricks', 'Pruna P-Video', 'Kling 3.0 Pro', 'RA2V', 'FLUX.2', 'Flux', 'GPT Image', 'Grok Imagine', 'Nano Banana',
   'Sora', 'PixVerse', 'Hailuo', 'Vidu', 'Runway', 'Pika', 'ComfyUI', 'API', 'NSFW', 'SFW',
   'SEO', 'URLs', 'URL', 'JSON', 'MCP', 'TTS', 'UGC', 'VFX', 'CGI', 'AI', '4K', '1080p', '720p',
 ] as const;
@@ -109,4 +109,21 @@ export function scriptOk(lang: string, s: string): boolean {
   // English source had real words (Latin-only output = untranslated drift).
   const hasTargetScript = [...scriptsOf(s)].some((sc) => allowed.includes(sc));
   return hasTargetScript;
+}
+
+// Currency symbols can move and decimals can use a comma. Compare the amounts,
+// including repeated prices, without treating "$3.5k" as a per-job charge.
+export function changedFacts(source: string, target: string): boolean {
+  for (const id of source.match(/[a-z]+(?:_[a-z0-9]+)+/g) ?? []) {
+    if (!target.includes(id)) return true;
+  }
+  const prices = [...source.matchAll(/\$(\d+\.\d\d)(?![\dkK])/g)];
+  if (!prices.length) return false;
+  const numbers = (target.match(/\d+(?:[.,]\d+)?/g) ?? []).map(n => Number(n.replace(',', '.')));
+  for (const [, amount] of prices) {
+    const i = numbers.indexOf(Number(amount));
+    if (i === -1) return true;
+    numbers.splice(i, 1);
+  }
+  return false;
 }

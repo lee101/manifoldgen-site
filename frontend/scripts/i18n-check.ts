@@ -2,7 +2,7 @@
 // keys, echoes English back on translatable copy, drifted into a foreign
 // script, or went stale after English copy changed.
 //
-import { ALLOWED_SCRIPTS, KEEP_AS_IS_TERMS, LANG_CODES, echoAllowed, scriptOf } from './i18n-config';
+import { ALLOWED_SCRIPTS, LANG_CODES, changedFacts, echoAllowed, isKeepAsIs, scriptOf } from './i18n-config';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,12 +25,6 @@ function flatten(routes: Routes): Map<string, string> {
   return out;
 }
 
-const keepTerms = [...KEEP_AS_IS_TERMS].sort((a, b) => b.length - a.length);
-function isKeepAsIs(value: string): boolean {
-  const rest = keepTerms.reduce((acc, term) => acc.split(term).join(''), value);
-  return !/[A-Za-z]{2}/.test(rest);
-}
-
 function scriptsOf(s: string): Set<string> {
   const seen = new Set<string>();
   for (const ch of s) {
@@ -46,7 +40,7 @@ const hashesPath = join(TDIR, 'meta.json');
 const hashes = JSON.parse(readFileSync(hashesPath, 'utf8')) as Record<string, string>;
 
 let failures = 0;
-const summary: Record<string, { missing: number; english: number; stale: number; badScript: number }> = {};
+const summary: Record<string, { missing: number; english: number; stale: number; badScript: number; changedFacts: number }> = {};
 
 for (const lang of langs) {
   if (lang === 'en') continue;
@@ -64,6 +58,7 @@ for (const lang of langs) {
   let stale = 0;
   let badScript = 0;
   let englishEcho = 0;
+  let facts = 0;
   const samples: string[] = [];
   for (const [fullkey, english] of enFlat) {
     if (isKeepAsIs(english)) continue;
@@ -73,7 +68,7 @@ for (const lang of langs) {
     const tr = cur.get(fullkey);
     const tolerant = echoAllowed(route, key, english);
     if (tr === undefined || !tr.trim()) {
-      if (!tolerant) {
+      if (!tolerant || (!route.startsWith('/search/') && english.split(/\s+/).length >= 12)) {
         missing++;
         if (samples.length < 5) samples.push(`missing ${fullkey}`);
       }
@@ -83,6 +78,10 @@ for (const lang of langs) {
       englishEcho++;
       if (samples.length < 5 && english.split(/\s+/).length > 3) samples.push(`english ${fullkey}`);
       continue;
+    }
+    if (changedFacts(english, tr)) {
+      facts++;
+      if (samples.length < 8) samples.push('changed price or identifier ' + fullkey);
     }
     if (!allowed) continue;
     const scripts = scriptsOf(tr);
@@ -100,14 +99,13 @@ for (const lang of langs) {
     const currentHash = hashes[fullkey];
     if (currentHash && filled[fullkey] && filled[fullkey] !== currentHash) stale++;
   }
-  // extra/english echoes are reported as quality warnings; the gate is on
-  // missing keys, stale translations, and wrong-script output.
   const extra = [...cur.keys()].filter((k) => !enFlat.has(k)).length;
-  const bad = missing + stale + badScript;
-  summary[lang] = { missing, english: englishEcho, stale, badScript };
+  const bad = missing + stale + badScript + englishEcho + facts;
+  summary[lang] = { missing, english: englishEcho, stale, badScript, changedFacts: facts };
   const status = bad === 0 ? 'ok' : 'FAIL';
   console.log(`${lang}: ${status} missing=${missing} english=${englishEcho} stale=${stale} badScript=${badScript} extra=${extra}`);
   for (const s of samples.slice(0, 6)) console.log(`   ${s}`);
+  if (facts > 0) console.error(lang + ': changed prices or identifiers=' + facts);
   if (bad > 0) failures++;
 }
 

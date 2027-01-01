@@ -5,7 +5,7 @@
 //
 //   bun scripts/i18n-extract.ts
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -60,6 +60,34 @@ for (const [route, title, description] of STATIC_METAS) {
   add(route, 'meta.title', title);
   add(route, 'meta.description', description);
 }
+
+const blogCopy = {
+  hero: 'Make the model do less work.',
+  intro: 'Guides for making AI video that actually ships — scripts, realism, TikTok, documentaries, product shots, faceless channels, consistency, and camera control. Every example shows the exact prompt and the real output.',
+  tools: 'Tools',
+  open: 'Open Studio',
+  back: 'All notes',
+  read: 'Read guide',
+  latest: 'LATEST GUIDE',
+  styles: 'STYLE EXPLORER',
+  browse: 'Browse the gallery',
+  income: 'Make money with it, keep it consistent',
+  all: 'ALL GUIDES',
+  publish: 'Prompt it, generate it, ship it',
+  examples: 'Real prompts · Real outputs',
+  try: 'TRY THE IDEAS',
+  clip: 'Turn a prompt into a clip.',
+  practice: 'Open the Studio and put the shot structure, references, and pacing into practice.',
+  note: 'READING NOTE',
+  fieldNote: 'A practical ManifoldGen field note, with examples and prompts you can run yourself.',
+  tryPrompts: 'Try these prompts on your own shot.',
+  inspiration: 'Every example on this page was generated with ManifoldGen. Open the Studio and run the same structure on your idea.',
+  featured: 'Read the guide',
+  creation: 'CREATION GUIDES',
+  allCreation: 'All creation guides',
+  guides: 'Guides',
+};
+for (const [key, text] of Object.entries(blogCopy)) add('/blog', 'ui.' + key, text);
 
 // --- Use cases (/ai-video-generator/<slug>) — full editorial content.
 for (const useCase of USE_CASES) {
@@ -293,7 +321,14 @@ const en = JSON.stringify(
   null,
   2,
 ) + '\n';
-writeFileSync(join(OUT_DIR, 'en.json'), en);
+function emit(name: string, content: string) {
+  const path = join(OUT_DIR, name);
+  if (!process.argv.includes('--check')) return writeFileSync(path, content);
+  if (readFileSync(path, 'utf8') !== content) {
+    throw new Error(`${name} is out of date. Run bun scripts/i18n-extract.ts and update all locales.`);
+  }
+}
+emit('en.json', en);
 
 const hashes: Record<string, string> = {};
 for (const [route, strings] of Object.entries(routes)) {
@@ -301,7 +336,7 @@ for (const [route, strings] of Object.entries(routes)) {
     hashes[`${route}|${key}`] = createHash('sha1').update(value).digest('hex');
   }
 }
-writeFileSync(join(OUT_DIR, 'meta.json'), JSON.stringify(hashes, null, 2) + '\n');
+emit('meta.json', JSON.stringify(hashes, null, 2) + '\n');
 
 const total = Object.values(routes).reduce((sum, strings) => sum + Object.keys(strings).length, 0);
 console.log(`en.json: ${Object.keys(routes).length} routes, ${total} strings`);

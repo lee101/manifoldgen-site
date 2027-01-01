@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { LANG_CODES, SITE_URL } from './i18n-config';
+import { translateArticle } from './i18n-article';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = process.env.I18N_OUT_DIR ?? join(ROOT, 'out');
@@ -22,7 +23,7 @@ const enRoutes = (JSON.parse(readFileSync(join(TDIR, 'en.json'), 'utf8')).routes
 const allRoutes = Object.keys(enRoutes).filter((r) => r !== '_shared');
 // A route in the English catalogue is not necessarily published in each
 // language. Keep draft reviews independent of string coverage checks.
-const pending = JSON.parse(readFileSync(join(TDIR, 'pending-review.json'), 'utf8')) as Record<string, string[]>;
+const pending = JSON.parse(readFileSync(process.env.I18N_PENDING_FILE ?? join(TDIR, 'pending-review.json'), 'utf8')) as Record<string, string[]>;
 const exported = new Set(allRoutes.filter((route) => resolveEnglishFile(route)));
 const availableLangs = LANG_CODES.filter((code) => code !== 'en' && existsSync(join(TDIR, `${code}.json`)));
 const translations = new Map<string, Routes>();
@@ -64,6 +65,7 @@ function applyReplacements(html: string, pairs: [string, string][]): string {
 const HREF_ATTR = /href="(\/[^"#?]*)"/g;
 const HREF_ABS = /(rel="canonical" href="https:\/\/manifoldgen\.com)(\/[^"#?]*)"/g;
 const HREF_JSON = /"href":"(\/[^"#?]*)"/g;
+const HREF_FLIGHT = /\\"href\\":\\"(\/[^"\\#?]*)\\"/g;
 const OG_URL = /(property="og:url" content="https:\/\/manifoldgen\.com)(\/[^"]*)"/g;
 
 function localizedHref(path: string, lang: string): string | null {
@@ -92,6 +94,10 @@ function rewriteLinks(html: string, lang: string): string {
   return html
     .replaceAll(HREF_ATTR, attr)
     .replaceAll(HREF_JSON, json)
+    .replaceAll(HREF_FLIGHT, (m, p) => {
+      const to = localizedHref(p, lang);
+      return to ? m.replace(p, to) : m;
+    })
     .replaceAll(HREF_ABS, abs)
     .replaceAll(OG_URL, og);
 }
@@ -146,6 +152,25 @@ for (const lang of availableLangs) {
     // lives in en.json. Only pairs with a known source can be applied.
     const routeStrings = langRoutes[route] ?? {};
     const pairs: [string, string][] = [];
+    if (route.startsWith('/blog/')) {
+      for (const [key, value] of Object.entries(langRoutes['/blog'] ?? {})) {
+        if (key.startsWith('ui.')) pairs.push([enRoutes['/blog'][key], value]);
+      }
+      if (routeStrings.category && enRoutes[route].category) {
+        pairs.push([enRoutes[route].category.toUpperCase(), routeStrings.category]);
+      }
+    }
+    // The index renders article data, not just its own page metadata.
+    if (route === '/blog') {
+      for (const slug of exported) {
+        if (!slug.startsWith('/blog/') || !langRoutes[slug]) continue;
+        for (const field of ['title', 'excerpt']) {
+          const src = enRoutes[slug][field];
+          const tr = langRoutes[slug][field];
+          if (src && tr) pairs.push([src, tr]);
+        }
+      }
+    }
     for (const [key, tr] of Object.entries(routeStrings)) {
       const src = enRoutes[route]?.[key];
       if (typeof src === 'string') pairs.push([src, tr]);
@@ -155,9 +180,11 @@ for (const lang of availableLangs) {
       if (typeof src === 'string') pairs.push([src, tr]);
     }
     let html = readFileSync(srcPath, 'utf8');
-    html = applyReplacements(html, pairs);
+    html = route === '/blog' || route.startsWith('/blog/')
+      ? translateArticle(html, pairs, lang)
+      : applyReplacements(html, pairs);
     html = rewriteLinks(html, lang);
-    html = html.replace('<html lang="en"', `<html lang="${lang}"`);
+    html = html.replace('<html lang="en"', '<html lang="' + lang + '"' + (lang === 'ar' ? ' dir="rtl"' : ''));
     html = injectBeforeHeadClose(html, hreflangBlock(route, langsForRoute(route)));
     const dest = join(dir, route === '/' ? 'index.html' : `${route.replace(/^\/+/, '')}.html`);
     mkdirSync(dirname(dest), { recursive: true });
@@ -185,3 +212,6 @@ writeFileSync(
 );
 
 console.log(`i18n-build: langs=${availableLangs.length} localizedPages=${written} englishPatched=${englishPatched} missingFiles=${missingFiles}`);
+if (process.argv.includes('--strict') && (missingFiles || availableLangs.length !== LANG_CODES.length)) {
+  throw new Error('Incomplete localized export: check the English build and language catalogs');
+}
