@@ -54,7 +54,7 @@ test('bulk image tool generates variants across a chosen engine', async ({ page 
   }
 
   await page.goto('/tools/make-image');
-  await expect(page.getByText('MAKE IMAGE')).toBeVisible();
+  await expect(page.getByText('MAKE IMAGE', { exact: true })).toBeVisible();
   await page.getByLabel('Prompts — one per line').fill('a glass hummingbird in a greenhouse');
   await page.getByRole('button', { name: /Generate 4 images/ }).click();
   await expect(page.getByText('VARIANTS · 4')).toBeVisible();

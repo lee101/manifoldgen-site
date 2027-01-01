@@ -178,14 +178,14 @@ export const VIDEO_GENERATORS: VideoGenerator[] = [
     description: 'Kling 3.0 Pro tops the Kling lineup for fluid motion, lipsync, and filmic camera work.',
     strengths: ['Flagship quality', 'Improved lipsync', '1080p output'], durations: [5, 10],
     aspectRatios: COMMON_RATIOS, resolutions: ['720p', '1080p'], audio: true, price: 'from 101 Manifold credits', accent: '#ff5722',
-    guide: { slug: 'how-to-use-kling-3-pro', title: 'How to Use Kling 3.0' },
+    guide: { slug: 'how-to-use-kling-3', title: 'How to Use Kling 3.0' },
   },
   {
     slug: 'kling-3-image', model: 'fal-ai/kling-video/v3/standard/image-to-video', name: 'Kling 3.0 Image to Video', shortName: 'Kling Image', family: 'Kling', mode: 'image',
     description: 'Animate a still with Kling 3.0 while keeping the subject locked and audio in sync.',
     strengths: ['Image fidelity', 'Native audio', 'Controlled motion'], durations: [5, 10],
     aspectRatios: COMMON_RATIOS, resolutions: ['720p'], audio: true, price: 'from 76 Manifold credits', accent: '#ff8a50',
-    guide: { slug: 'how-to-use-kling-3-image', title: 'How to Use Kling 3.0' },
+    guide: { slug: 'how-to-use-kling-3', title: 'How to Use Kling 3.0' },
   },
   {
     slug: 'kling-26', model: 'fal-ai/kling-video/v2.6/pro/text-to-video', name: 'Kling 2.6', shortName: 'Kling 2.6', family: 'Kling', mode: 'text',
@@ -199,7 +199,7 @@ export const VIDEO_GENERATORS: VideoGenerator[] = [
     description: 'Bring a still to life on the affordable Kling 2.6 Pro route with synced audio.',
     strengths: ['Budget rate', 'Image animation', 'Synced audio'], durations: [5, 10],
     aspectRatios: COMMON_RATIOS, resolutions: ['720p', '1080p'], audio: true, price: 'from 84 Manifold credits', accent: '#ffb74d',
-    guide: { slug: 'how-to-use-kling-26-image', title: 'How to Use Kling 2.6' },
+    guide: { slug: 'how-to-use-kling-2-6', title: 'How to Use Kling 2.6' },
   },
   {
     slug: 'kling-4', model: 'kling-4.0-text-to-video', name: 'Kling 4.0', shortName: 'Kling 4', family: 'Kling', mode: 'text',
@@ -252,7 +252,7 @@ export const VIDEO_GENERATORS: VideoGenerator[] = [
     description: 'Google Veo 3.1 Fast animates a still with realistic motion and native audio at a low rate.',
     strengths: ['Realistic motion', 'Native audio', 'Low cost'], durations: [4, 6, 8],
     aspectRatios: COMMON_RATIOS, resolutions: ['720p', '1080p'], audio: true, price: 'from 90 Manifold credits', accent: '#4285f4',
-    guide: { slug: 'how-to-use-veo-3-1-fast', title: 'How to Use Veo 3.1' },
+    guide: { slug: 'how-to-use-veo-3-1', title: 'How to Use Veo 3.1' },
   },
   {
     slug: 'veo-3-1', model: 'fal-ai/veo3.1/image-to-video', name: 'Veo 3.1', shortName: 'Veo 3.1', family: 'Veo', mode: 'image',
@@ -273,14 +273,14 @@ export const VIDEO_GENERATORS: VideoGenerator[] = [
     description: 'Extend one frame into a continuous Seedance 2.5 take without multi-clip stitching drift.',
     strengths: ['One-frame start', 'Continuous motion', 'Native audio'], durations: [4, 5, 8, 10],
     aspectRatios: COMMON_RATIOS, resolutions: ['480p', '720p'], audio: true, price: 'from 106 Manifold credits', accent: '#26c6da',
-    guide: { slug: 'how-to-use-seedance-2-5-image', title: 'How to Use Seedance 2.5' },
+    guide: { slug: 'how-to-use-seedance-2-5', title: 'How to Use Seedance 2.5' },
   },
   {
     slug: 'seedance-2-5-reference', model: 'seedance-2.5-reference-to-video', name: 'Seedance 2.5 Reference', shortName: 'Seedance Ref 2.5', family: 'Seedance', mode: 'reference',
     description: 'Lock characters, sets, and palettes across a full take with Seedance 2.5 multimodal references.',
     strengths: ['Character lock', 'Set consistency', 'Multimodal refs'], durations: [4, 5, 8, 10],
     aspectRatios: COMMON_RATIOS, resolutions: ['480p', '720p'], audio: true, price: 'from 106 Manifold credits', accent: '#7ee8e0',
-    guide: { slug: 'how-to-use-seedance-2-5-reference', title: 'How to Use Seedance 2.5' },
+    guide: { slug: 'how-to-use-seedance-2-5', title: 'How to Use Seedance 2.5' },
   },
   {
     slug: 'seedance-4k', model: 'seedance-2.0-4k-text-to-video', name: 'Seedance 4K', shortName: 'Seedance 4K', family: 'Seedance', mode: 'text',

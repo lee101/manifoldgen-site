@@ -101,5 +101,6 @@ func runpodCancelBestEffort(endpointID, jobID string) {
 	if endpointID == "" || jobID == "" {
 		return
 	}
+	runpodBatchJobs.Delete(jobID)
 	_, _ = callH3Runpod(endpointID, "/cancel/"+url.PathEscape(jobID), http.MethodPost, nil, nil)
 }

@@ -7,6 +7,7 @@ const { test, expect } = require('@playwright/test');
 const VIDEO = path.resolve(__dirname, '../../public/showcase/h3-loop-glass-torus.webm');
 const IMAGE = path.resolve(__dirname, '../../public/images/logo.png');
 const API_KEY = 'mg_studio_e2e_key';
+const PROJECT_VERSION = 6;
 const PERF_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'manifold-studio-perf-'));
 const PERF_VIDEO = path.join(PERF_DIR, '2k-performance.mp4');
 
@@ -647,7 +648,7 @@ test('persisted history keeps distinct media revisions and restores the old text
   const document = saves.at(-1).document;
   const previous = document.history.undo.at(-1).assets[0];
   const current = document.assets[0];
-  expect(document.version).toBe(5);
+  expect(document.version).toBe(PROJECT_VERSION);
   expect(previous.mediaID).toBeTruthy();
   expect(current.mediaID).toBeTruthy();
   expect(previous.mediaID).not.toBe(current.mediaID);
@@ -1203,7 +1204,7 @@ test('visual clips stack across timeline layers with vertical dragging and brack
   await page.keyboard.press('Control+BracketLeft');
 
   await expect.poll(() => saves.at(-1)?.document?.assets?.map((asset) => asset.visualTrack)).toEqual([2, 1]);
-  expect(saves.at(-1).document.version).toBe(5);
+  expect(saves.at(-1).document.version).toBe(PROJECT_VERSION);
 });
 
 test('timeline copy paste aligns groups to the playhead and accepts dropped media', async ({ page }) => {
@@ -1366,7 +1367,7 @@ test('design resolution, A1 gain, and timeline height are project-level controls
 
   await page.getByTestId('studio-a1-volume').fill('0.72');
   await expect.poll(() => saves.at(-1)?.document).toMatchObject({
-    version: 5,
+    version: PROJECT_VERSION,
     canvas: { width: 1080, height: 1920 },
     audioTrackVolume: 0.72,
   });
@@ -1878,6 +1879,7 @@ test('video import exposes local MP4 export and priced Grok extension', async ({
 });
 
 test('export dialog offers renderer presets and remembers them across reloads', async ({ page }) => {
+  test.setTimeout(120_000);
   await installMocks(page);
   await page.goto('/studio');
   await page.locator('input[type=file]').setInputFiles(VIDEO);

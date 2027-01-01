@@ -1,0 +1,20 @@
+[Unit]
+Description=RunPod prices, cold-start economics and volume review (read only)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=administrator
+Group=administrator
+WorkingDirectory=/opt/manifoldgen-site
+EnvironmentFile=/opt/manifoldgen-site/.env
+StateDirectory=manifoldgen-runpod-guard
+ExecStart=/usr/bin/python3 /opt/manifoldgen-site/scripts/runpod_frontier.py --out /var/lib/manifoldgen-runpod-guard/frontier.json
+TimeoutStartSec=150
+MemoryMax=192M
+CPUQuota=50%
+Nice=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict

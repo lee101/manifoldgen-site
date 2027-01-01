@@ -41,7 +41,8 @@ test('H3 image generator queues and completes an image job', async ({ page }) =>
   }));
 
   await page.goto('/tools/h3-image');
-  await expect(page.getByText('MINIMAX H3 · FL2VA')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /H3, held still/ })).toBeVisible();
+  await expect(page.getByText(/Text-to-image shares FL2VA/)).toBeVisible();
   await page.getByLabel('Describe the finished image').fill('A glass hummingbird in a greenhouse');
   await page.getByTestId('h3-image-run').click();
 

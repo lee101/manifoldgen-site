@@ -20,11 +20,18 @@ type Routes = Record<string, Record<string, string>>;
 // en.json wraps routes under a "routes" key; lang files are bare route maps.
 const enRoutes = (JSON.parse(readFileSync(join(TDIR, 'en.json'), 'utf8')).routes ?? {}) as Routes;
 const allRoutes = Object.keys(enRoutes).filter((r) => r !== '_shared');
-const localizablePaths = new Set(allRoutes.map((r) => (r === '/' ? '/' : r)));
+// A route in the English catalogue is not necessarily published in each
+// language. Keep draft reviews independent of string coverage checks.
+const pending = JSON.parse(readFileSync(join(TDIR, 'pending-review.json'), 'utf8')) as Record<string, string[]>;
+const exported = new Set(allRoutes.filter((route) => resolveEnglishFile(route)));
 const availableLangs = LANG_CODES.filter((code) => code !== 'en' && existsSync(join(TDIR, `${code}.json`)));
 const translations = new Map<string, Routes>();
 for (const lang of availableLangs) {
-  translations.set(lang, JSON.parse(readFileSync(join(TDIR, `${lang}.json`), 'utf8')) as Routes);
+  const routes = JSON.parse(readFileSync(join(TDIR, `${lang}.json`), 'utf8')) as Routes;
+  for (const [route, langs] of Object.entries(pending)) {
+    if (langs.includes(lang)) delete routes[route];
+  }
+  translations.set(lang, routes);
 }
 
 function escapeHtml(s: string): string {
@@ -61,7 +68,7 @@ const OG_URL = /(property="og:url" content="https:\/\/manifoldgen\.com)(\/[^"]*)
 
 function localizedHref(path: string, lang: string): string | null {
   const bare = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
-  if (!localizablePaths.has(bare)) return null;
+  if (!exported.has(bare) || !translations.get(lang)?.[bare]) return null;
   return bare === '/' ? `/${lang}/` : `/${lang}${bare}`;
 }
 

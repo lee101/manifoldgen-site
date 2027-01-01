@@ -21,7 +21,7 @@ import (
 // a fraction of the fal cost). Users pay a fixed list price: the fal H3 Max
 // price (fal rate x h3FalMarkup) up to 768p, and h3FlexHDUSDPerSecond for
 // 1080p, which fal cannot render. A job that no worker starts within
-// H3_FLEX_FAL_PATIENCE (default 90s, 0 disables) moves to fal H3 Max at the
+// H3_FLEX_FAL_PATIENCE (default 90s plus up to 90s for a starting worker, 0 disables) moves to fal H3 Max at the
 // same price.
 const (
 	h3FlexVariant            = "flex-h3"
@@ -159,6 +159,9 @@ func h3FlexStoredRequest(job *VideoJob) (ServiceUsageRequest, bool) {
 func fallbackFlexToFal(job *VideoJob, endpointID, providerJobID string) bool {
 	patience := h3FlexFalPatience()
 	if patience == 0 || time.Since(job.CreatedAt) < patience {
+		return false
+	}
+	if flexRecentlyStarting(endpointID, time.Since(job.CreatedAt), patience) {
 		return false
 	}
 	return moveFlexJobToFal(job, endpointID, providerJobID, "queue-starved", true)

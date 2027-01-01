@@ -1,6 +1,20 @@
 export const TRAILER_STYLE_LOCK = `Photoreal dark-fantasy cinematic still, Unreal Engine 5 quality, physically based materials, wet Pale Marches, ash-wood and black peat, rain and breath-fog, candlelit interiors, restrained film grain, cool cyan mist against warm lamp amber, no captions, no logos, no typography, no anime, no comic panels, no demon horns, no rotting flesh, no glowing eyes.`;
 
 export const TRAILER_EXAMPLES: Record<string, { name: string; brief: string; setting: string; characters: string; music: string; lyrics: string }> = {
+  'red-kite': {
+    name: 'The Red Kite',
+    brief: `First-person Roman tragedy. Keep one action per shot. Let the kite echo the red banner. No captions.
+SHOT 1 — 5 seconds. Snowy pass. Camera dives behind shields toward a torn vermilion eagle standard. Steel rings.
+SHOT 2 — 5 seconds. Low angle. The emperor drives his dagger down out of frame into the bearer. Hard cut to black on impact.
+SHOT 3 — 5 seconds. Minutes later. POV, trembling mail sleeve clutches broken pole. One wheat ear pushes through snow. Ragged breaths.
+SHOT 4 — 5 seconds. Golden field. Tilt from stalk to a red kite. The bearer whispers off camera, "I buried that kite with them."
+SHOT 5 — 5 seconds. His late wife and son run through wheat holding hands. His wife says, "You kept us waiting." Keep her face visible.
+SHOT 6 — 5 seconds. The boy offers the kite string directly to camera. The bearer replies off camera, "Nine winters." Fade into light.`,
+    setting: 'Painterly historical realism. Cold blue mountain smoke gives way to late amber sunlight. Wind always blows left to right.',
+    characters: 'Bearer: scarred left hand in mail. Emperor: gold laurel, violet cloak. Wife: dark curls, blue linen. Son: ochre tunic, red diamond kite.',
+    music: 'Instrumental. Bronze percussion and urgent low strings give way to a heartbeat, then solo reed and warm strings. Leave space under dialogue.',
+    lyrics: '',
+  },
   'conjurers-soul': {
     name: "Conjurer's Soul",
     brief: `Create a 16:9 dark-fantasy R18 game trailer for Conjurer's Soul. Intimate horror, not a war epic. Spoken character dialogue inside shots, no narrator. Keep character designs identical across shots.

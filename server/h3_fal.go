@@ -65,7 +65,7 @@ func h3FalModel(req ServiceUsageRequest) string {
 
 func h3FalPayload(req ServiceUsageRequest) map[string]interface{} {
 	payload := map[string]interface{}{
-		"prompt": strings.TrimSpace(req.Prompt), "duration": req.Duration,
+		"prompt": strings.TrimSpace(h3RenderPrompt(req)), "duration": req.Duration,
 		"resolution": h3FalResolution(req), "enable_safety_checker": false,
 		"prompt_expansion_mode": h3FalExpansion(req),
 	}
@@ -277,7 +277,7 @@ func processFalH3MaxJob(job *VideoJob) {
 			_ = dbConn.UpdateVideoJob(job.ID, "failed", nil, videoGenerationFailedMessage)
 			return
 		}
-		if !waitForVideoJob(job.ID, 2500*time.Millisecond) {
+		if !waitForVideoJob(job.ID, videoStatusPollInterval) {
 			return
 		}
 	}

@@ -1,9 +1,12 @@
 const { defineConfig, devices } = require('@playwright/test');
+const { existsSync } = require('node:fs');
 
 const port = process.env.PLAYWRIGHT_PORT || '3218';
 const baseURL = process.env.PLAYWRIGHT_BASE_URL || `http://127.0.0.1:${port}`;
 const skipWebServer = process.env.PLAYWRIGHT_SKIP_WEBSERVER === '1';
-const chromiumExecutable = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+const systemChrome = '/usr/bin/google-chrome-stable';
+const chromiumExecutable = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ||
+  (existsSync(systemChrome) ? systemChrome : undefined);
 const gpuRun = process.env.PLAYWRIGHT_GPU === '1';
 
 module.exports = defineConfig({
@@ -28,9 +31,13 @@ module.exports = defineConfig({
     headless: !gpuRun,
     launchOptions: {
       ...(chromiumExecutable ? { executablePath: chromiumExecutable } : {}),
-      // Exercise the same GPU/WebCodecs path used by the studio instead of
-      // silently benchmarking Chromium's SwiftShader software renderer.
-      args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=gl', '--enable-features=VaapiVideoDecoder,VaapiVideoEncoder'],
+      args: [
+        '--disable-features=MediaRouter,DialMediaRouteProvider', '--disable-dev-shm-usage',
+        '--disable-extensions', '--disable-background-networking', '--no-first-run',
+        ...(gpuRun
+          ? ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=gl', '--enable-features=VaapiVideoDecoder,VaapiVideoEncoder']
+          : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
+      ],
     },
   },
   projects: [

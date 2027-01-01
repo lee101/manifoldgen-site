@@ -1,5 +1,10 @@
 # H3 acceleration and inpainting plan (2026-11-06)
 
+Update (2026-12-12): [Flex worker canary](../workers/h3-flex/README.md)
+implements opt-in Hopper cuDNN, per-forward traces and a four-scene paired
+gate. No production image or endpoint changed. Results in this document
+predate the overlay; the new code still needs a matched Hopper run.
+
 Local and free so far: `tools/gpusim` (cost model + Triton block-sparse attention, 11 tests pass on the RTX 3090 Ti). No RunPod spend, nothing deployed.
 
 "Vera sparse attention" was taken to mean trainable video sparse attention (VSA), with Sol-Attn (already tested in `results/h3-flex-bench`), Radial and Sparse-VideoGen style static patterns as the comparison set. No attention method called "Vera" could be identified; tell me if a specific repo was meant.

@@ -91,7 +91,7 @@ test('per-side mode sends expand fractions from the sliders', async ({ page }) =
   await page.getByLabel(/Expand left/).fill('20');
   await page.getByTestId('outpaint-run').click();
 
-  await expect(page.getByText('READY')).toBeVisible();
+  await expect(page.getByText('READY', { exact: true })).toBeVisible();
   await expect(page.getByTestId('outpaint-result').locator('img')).toBeVisible();
   expect(requests[0]).toMatchObject({
     service: 'extend-image',

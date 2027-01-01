@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -418,6 +419,27 @@ func sleepContext(ctx context.Context, d time.Duration) {
 var loraStockLookup = lookupLoraStock
 
 func lookupLoraStock(endpointID string) (map[string]string, error) {
+	if strings.HasSuffix(h3ControlBase(), "/v2") {
+		var ep struct {
+			GPU struct{ Pools, ExcludedTypes []string }
+		}
+		if err := h3ControlRequest(http.MethodGet, h3ControlBase()+"/serverless/"+url.PathEscape(endpointID), nil, &ep); err != nil {
+			return nil, err
+		}
+		var catalog struct {
+			GPUs []struct{ ID, Pool, Availability string }
+		}
+		if err := h3ControlRequest(http.MethodGet, h3ControlBase()+"/catalog/gpus?include=AVAILABILITY&product=SERVERLESS", nil, &catalog); err != nil {
+			return nil, err
+		}
+		pool := map[string]string{}
+		for _, gpu := range catalog.GPUs {
+			if slices.Contains(ep.GPU.Pools, gpu.Pool) && !slices.Contains(ep.GPU.ExcludedTypes, gpu.ID) {
+				pool[gpu.ID] = gpu.Availability
+			}
+		}
+		return pool, nil
+	}
 	var config struct {
 		GPUTypeIDs []string `json:"gpuTypeIds"`
 	}

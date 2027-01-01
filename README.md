@@ -42,6 +42,19 @@ those fast gates manually; `make test-studio-full` runs the complete browser
 suite. Hook browser tests use two workers by default; override that with
 `PLAYWRIGHT_WORKERS=1` (or another small value).
 
+Headless tests use software WebGL and prefer installed Chrome on this host.
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` overrides the binary. WebCodecs frame
+hashes are browser-dependent: the Chrome 159 software fixture was produced
+by the original renderer at `5a89c737`, not by blessing the current output.
+Verify a new browser against that reference before adding another fixture.
+
+Translation coverage is separate from publication. The 13 articles in
+`frontend/translations/pending-review.json` contain local Argos Translate
+drafts with manually edited labels; check terminology, API identifiers,
+prices and examples against English before removing a locale from a route.
+The export skips pending translations, including their hreflang entries.
+Links to those articles remain in English until the translation is approved.
+
 To bypass only the pre-push browser suite once, run
 `MANIFOLDGEN_SKIP_HOOK_E2E=1 git push`. To keep it disabled in this checkout,
 run `git config hooks.manifoldgen.skipE2E true`; set the value to `false` to
@@ -294,7 +307,21 @@ parallel throughput.
 
 See `deploy/manifoldgen.service` and `deploy/nginx-manifoldgen.conf`.
 `./deploy.sh` installs the server binary, syncs `frontend/out`, and rsyncs `emails/`.
+
+Deploy complete Next exports together, not individual pages: mixed build IDs
+make Next fall back to document navigation at the Flight URL. The nginx
+vhost redirects those document requests to clean routes while preserving
+`RSC: 1` fetches. Its HTML existence check assumes the default install root.
+Full local installs run `node frontend/tests/e2e/export-navigation.cjs` after
+deployment. The check simulates a stale tab in Chromium; set `SITE_URL` to
+test another nginx origin and `CHROME_BIN` to override Chrome.
 Set `DIST_DIR` to `frontend/out` after `NEXT_OUTPUT=export bun run build`.
+
+Before publishing, `python3 scripts/check_site_links.py frontend/out` checks
+exported anchors (including localized pages) for missing destinations and
+Flight links. Full installs also require the host's Python `blc` CLI with
+`--json` support. The live crawl covers internal links from / and /tools;
+rerun it with `bash scripts/check-live-links.sh https://manifoldgen.com`.
 
 Production monitoring is managed separately from the public application.
 

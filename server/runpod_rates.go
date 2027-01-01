@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 	"net/url"
@@ -120,6 +121,33 @@ func refreshRunpodBilledRates(now time.Time) error {
 	start := now.Add(-30 * 24 * time.Hour).UTC().Format(time.RFC3339)
 	for _, id := range runpodPricedEndpointIDs() {
 		var rows []runpodBillingRow
+		if strings.HasSuffix(h3ControlBase(), "/v2") {
+			var bill struct {
+				Records []struct {
+					ID     string   `json:"serverlessId"`
+					Amount *float64 `json:"totalAmount"`
+					MS     float64  `json:"timeBilledMs"`
+				} `json:"records"`
+				Metadata struct {
+					Count *int `json:"recordCount"`
+				} `json:"metadata"`
+			}
+			query := url.Values{"bucketSize": {"day"}, "serverlessId": {id}, "lastN": {"30"}}
+			if err := h3ControlRequest(http.MethodGet, h3ControlBase()+"/billing/serverless?"+query.Encode(), nil, &bill); err != nil {
+				return err
+			}
+			if bill.Records == nil || bill.Metadata.Count == nil || len(bill.Records) != *bill.Metadata.Count {
+				return fmt.Errorf("incomplete RunPod serverless bill")
+			}
+			for _, r := range bill.Records {
+				if r.ID != id || r.Amount == nil || *r.Amount < 0 || r.MS < 0 {
+					return fmt.Errorf("invalid RunPod serverless billing row")
+				}
+				rows = append(rows, runpodBillingRow{EndpointID: id, Amount: *r.Amount, TimeBilledMS: r.MS})
+			}
+			setRunpodObservedHourlyUSD(id, runpodBilledHourlyUSD(rows))
+			continue
+		}
 		query := url.Values{"bucketSize": {"month"}, "endpointId": {id}, "startTime": {start}}
 		if err := h3ControlRequest(http.MethodGet, h3ControlBase()+"/billing/endpoints?"+query.Encode(), nil, &rows); err != nil {
 			return err

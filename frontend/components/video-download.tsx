@@ -34,11 +34,11 @@ export default function VideoDownload({ url, name = 'manifoldgen-video', classNa
   const spinner = <LoaderCircle size={14} className="animate-spin" />;
   return <div className="flex flex-wrap items-center gap-2" data-testid={testId}>
     {compact && <button type="button" className={className} disabled={Boolean(busy)} data-testid={`${testId}-original`} onClick={() => void run('original')}>
-      {busy === 'original' ? spinner : <Download size={14} />} Download WebM
+      {busy === 'original' ? spinner : <Download size={14} />} Download {extension.toUpperCase()}
     </button>}
     <button type="button" className={className} disabled={Boolean(busy)} data-testid={`${testId}-mp4`} onClick={() => void run('mp4')}>
       {busy === 'mp4' ? spinner : <Download size={14} />}
-      {busy === 'mp4' ? `Converting ${Math.round(progress * 100)}%` : 'Download MP4'}
+      {busy === 'mp4' && extension === 'mp4' ? 'Downloading...' : busy === 'mp4' ? `Converting ${Math.round(progress * 100)}%` : 'Download MP4'}
     </button>
     {compact && !busy && !error && <small className="text-xs text-white/45">MP4 is converted on your device</small>}
     {error && <small role="alert" className="text-xs text-red-300">{error}</small>}

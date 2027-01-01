@@ -33,9 +33,18 @@ async function fetchBlob(url: string): Promise<Blob> {
 
 export async function convertVideoToMp4(source: Blob, onProgress?: (fraction: number) => void): Promise<Blob> {
   const { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output, canEncodeAudio, canEncodeVideo } = await import('mediabunny');
-  if (!(await canEncodeVideo('avc'))) throw new Error('This browser cannot encode MP4. Download the WebM instead.');
-  const audio = (await canEncodeAudio('aac')) ? { codec: 'aac' as const } : (await canEncodeAudio('opus')) ? { codec: 'opus' as const } : { discard: true };
+  if (!(await canEncodeVideo('avc'))) throw new Error('This browser cannot encode MP4. Download the original video instead.');
   const input = new Input({ source: new BlobSource(source), formats: ALL_FORMATS });
+  const hasAudio = Boolean(await input.getPrimaryAudioTrack());
+  if (hasAudio && !(await canEncodeAudio('aac'))) {
+    try {
+      (await import('@mediabunny/aac-encoder')).registerAacEncoder();
+    } catch { /* Check Opus support below. */ }
+  }
+  const audio = !hasAudio ? { discard: true }
+    : await canEncodeAudio('aac') ? { codec: 'aac' as const }
+    : await canEncodeAudio('opus') ? { codec: 'opus' as const } : null;
+  if (!audio) throw new Error('This browser cannot preserve audio. Download the original video instead.');
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
   // Hardware H.264 when exposed; otherwise phones and low-memory machines
   // downscale so software encoding keeps moving.
@@ -45,14 +54,15 @@ export async function convertVideoToMp4(source: Blob, onProgress?: (fraction: nu
   const caps = exportCaps(deviceTier());
   const hardware = await canEncodeVideo('avc', { width: sourceWidth, height: sourceHeight, hardwareAcceleration: 'prefer-hardware' });
   const limit = hardware ? caps.hardware : caps.software;
-  const scale = Math.min(1, limit.width / sourceWidth, limit.height / sourceHeight, Math.max(limit.width, limit.height) / Math.max(sourceWidth, sourceHeight));
+  const scale = Math.min(1, limit.width / Math.max(sourceWidth, sourceHeight),
+    limit.height / Math.min(sourceWidth, sourceHeight));
   const even = (value: number) => Math.max(2, Math.round(value / 2) * 2);
   const sizing = scale < 1 ? { width: even(sourceWidth * scale), height: even(sourceHeight * scale), fit: 'fill' as const } : {};
   const conversion = await Conversion.init({
     input, output, audio, showWarnings: false,
     video: { codec: 'avc', bitrate: 8_000_000, hardwareAcceleration: hardware ? 'prefer-hardware' : 'no-preference', ...sizing },
   });
-  if (!conversion.isValid) throw new Error('This video cannot be converted to MP4 in the browser. Download the WebM instead.');
+  if (!conversion.isValid) throw new Error('This video cannot be converted to MP4 in the browser. Download the original video instead.');
   conversion.onProgress = (fraction) => onProgress?.(Math.min(1, fraction));
   await conversion.execute();
   const buffer = (output.target as InstanceType<typeof BufferTarget>).buffer;

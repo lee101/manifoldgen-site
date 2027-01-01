@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh RunPod cost frontier every 30 minutes
+
+[Timer]
+OnCalendar=*:07,37
+RandomizedDelaySec=45s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

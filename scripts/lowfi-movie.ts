@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
+import { mkdirSync, renameSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
@@ -50,20 +50,32 @@ function find(o: any, names: string[]): string {
   return '';
 }
 
-async function run(body: any, names: string[], kind: 'video' | 'audio') {
-  const first = await api('POST', '/api/service', body);
-  let url = find(first, names);
-  if (url) return url;
-  const id = first?.result?.job_id || first?.job_id;
-  const statusUrl = first?.result?.status_url || `/api/${kind}-jobs/${id}`;
+async function run(body: any, names: string[], kind: 'video' | 'audio', pending: string) {
+  let statusUrl: string;
+  if (existsSync(pending)) {
+    statusUrl = readFileSync(pending, 'utf8').trim();
+  } else {
+    const first = await api('POST', '/api/service', body);
+    const id = first?.result?.job_id || first?.job_id;
+    if (!id) {
+      const url = find(first?.result ?? first, names);
+      if (url) return url;
+      throw new Error(body.service + ' returned neither a job ID nor a media URL');
+    }
+    statusUrl = first?.result?.status_url || first?.status_url || '/api/' + kind + '-jobs/' + encodeURIComponent(id);
+    writeFileSync(pending + '.tmp', statusUrl);
+    renameSync(pending + '.tmp', pending);
+  }
+  if (!/^\/api\/(audio|video)-jobs\/[a-zA-Z0-9_-]+$/.test(statusUrl)) throw new Error('Invalid job URL in ' + pending);
+  console.log('Polling', statusUrl);
   for (let i = 0; i < 360; i++) {
-    await new Promise((r) => setTimeout(r, 10000));
+    if (i) await new Promise((r) => setTimeout(r, 10000));
     const s = await api('GET', statusUrl);
     const j = s.job || s;
     const st = String(j.status || '').toLowerCase();
-    if (st === 'failed' || st === 'error' || st === 'cancelled') throw new Error(`${body.service} ${st}: ${j.error || ''}`);
+    if (st === 'failed' || st === 'error' || st === 'cancelled' || st === 'canceled' || st === 'expired') throw new Error(`${body.service} ${st}: ${j.error || ''}`);
     if (st === 'completed' || st === 'succeeded' || st === 'done') {
-      url = find(j, names);
+      const url = find(j.result ?? j, names);
       if (url) return url;
       throw new Error('completed without url: ' + JSON.stringify(j).slice(0, 300));
     }
@@ -103,12 +115,12 @@ async function main() {
     const videoPath = join(dir, 'track.mp4');
     if (!m.audio) {
       console.log(n, 'music');
-      m.audio = await run({ service: 'music', prompt: `${music}, instrumental, no vocals, seamless chill beat to study to`, duration: trackSeconds }, ['audio_url', 'url'], 'audio');
+      m.audio = await run({ service: 'music', prompt: `${music}, instrumental, no vocals, seamless chill beat to study to`, duration: trackSeconds }, ['audio_url', 'url'], 'audio', join(dir, 'audio.job'));
       writeFileSync(state, JSON.stringify(meta, null, 2));
     }
     if (!m.still) {
       console.log(n, 'still');
-      m.still = await run({ service: 'image', prompt: `lofi anime illustration, ${scene}, warm muted colors, soft film grain, cinematic 16:9, no text`, width: 1280, height: 720 }, ['image_url', 'url'], 'video');
+      m.still = await run({ service: 'image', prompt: `lofi anime illustration, ${scene}, warm muted colors, soft film grain, cinematic 16:9, no text`, width: 1280, height: 720 }, ['image_url', 'url'], 'video', join(dir, 'image.job'));
       writeFileSync(state, JSON.stringify(meta, null, 2));
     }
     if (!m.clip) {
@@ -116,7 +128,7 @@ async function main() {
       m.clip = await run({
         service: 'video', prompt: `${scene}, subtle ambient motion only, gentle lofi loop, static camera, same style throughout`,
         first_frame: m.still, loop: true, duration: clipSeconds, aspect_ratio: '16:9', size: 'balanced', output_format: 'mp4-h264',
-      }, ['video_url', 'url'], 'video');
+      }, ['video_url', 'url'], 'video', join(dir, 'video.job'));
       writeFileSync(state, JSON.stringify(meta, null, 2));
     }
     await download(m.audio, audioPath);

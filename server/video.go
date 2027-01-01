@@ -339,6 +339,10 @@ func videoJobWasCancelled(jobID string) bool {
 	return status == "cancelled" || status == "canceled"
 }
 
+// videoStatusPollInterval paces in-progress status polls. Completion is seen
+// half an interval late on average, and status calls are free.
+const videoStatusPollInterval = time.Second
+
 func waitForVideoJob(jobID string, delay time.Duration) bool {
 	timer := time.NewTimer(delay)
 	defer timer.Stop()
@@ -520,7 +524,7 @@ func videoStringIn(value string, choices ...string) bool {
 
 func appNZH3Input(req ServiceUsageRequest) map[string]interface{} {
 	input := map[string]interface{}{
-		"prompt": req.Prompt, "aspect_ratio": req.AspectRatio, "size": req.Size,
+		"prompt": h3RenderPrompt(req), "aspect_ratio": req.AspectRatio, "size": req.Size,
 		"duration": req.Duration, "steps": req.NumSteps, "loop": req.Loop,
 		"output_codec": req.OutputFormat, "encode_quality": req.EncodeQuality,
 		"quant": req.Quant,
@@ -1295,7 +1299,7 @@ func processH3VideoJob(job *VideoJob) {
 			_ = dbConn.UpdateVideoJob(job.ID, "failed", nil, videoGenerationFailedMessage)
 			return
 		}
-		if !waitForVideoJob(job.ID, 2*time.Second) {
+		if !waitForVideoJob(job.ID, videoStatusPollInterval) {
 			return
 		}
 	}
@@ -1454,6 +1458,7 @@ func processRunpodH3VideoJob(job *VideoJob) {
 		_ = dbConn.UpdateVideoJob(job.ID, "failed", nil, videoGenerationFailedMessage)
 		return
 	}
+	defer runpodBatchJobs.Delete(providerJobID)
 	variant := h3NormalVariant
 	if len(job.Result) > 0 {
 		var persisted map[string]interface{}
@@ -2570,7 +2575,7 @@ func optimizeGeneratedVideo(req ServiceUsageRequest, user *User, result []byte) 
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
 	defer cancel()
-	optimizedURL, optimizedBytes, sourceBytes, err := transcodeAndUploadAV1(ctx, source, user.ID)
+	optimizedURL, optimizedBytes, sourceBytes, err := transcodeAndUploadAV1(ctx, source, user.ID, req.Service == "h3_video")
 	if err != nil {
 		log.Printf("video AV1 optimization failed for user=%s: %v", user.ID, err)
 		payload["optimization_warning"] = "The generated video is available, but AV1 optimization failed."
@@ -2587,7 +2592,7 @@ func optimizeGeneratedVideo(req ServiceUsageRequest, user *User, result []byte) 
 	return updated
 }
 
-func transcodeAndUploadAV1(ctx context.Context, sourceURL, userID string) (string, int64, int64, error) {
+func transcodeAndUploadAV1(ctx context.Context, sourceURL, userID string, h3 bool) (string, int64, int64, error) {
 	if _, err := exec.LookPath("ffmpeg"); err != nil {
 		return "", 0, 0, fmt.Errorf("ffmpeg is not available")
 	}
@@ -2598,14 +2603,36 @@ func transcodeAndUploadAV1(ctx context.Context, sourceURL, userID string) (strin
 	defer os.RemoveAll(tmp)
 	inputPath := filepath.Join(tmp, "source.mp4")
 	outputPath := filepath.Join(tmp, "optimized.webm")
-	sourceBytes, err := downloadGeneratedVideo(ctx, sourceURL, inputPath)
+	profile := compactAV1
+	if h3 {
+		profile = h3AV1
+	}
+	if h3 && strings.HasSuffix(strings.ToLower(strings.SplitN(sourceURL, "?", 2)[0]), ".webm") {
+		sourceBytes, err := downloadGeneratedVideo(ctx, sourceURL, inputPath)
+		if err != nil {
+			return "", 0, 0, err
+		}
+		if !remuxH3WebM(ctx, inputPath, outputPath) {
+			if err := profile.encodeAV1WebM(ctx, inputPath, outputPath); err != nil {
+				return "", 0, sourceBytes, err
+			}
+		}
+		return uploadOptimizedVideo(ctx, outputPath, userID, sourceBytes)
+	}
+	sourceBytes, streamErr, err := profile.downloadAndEncodeGeneratedVideo(ctx, sourceURL, inputPath, outputPath)
 	if err != nil {
 		return "", 0, 0, err
 	}
-
-	if err := encodeAV1WebM(ctx, inputPath, outputPath); err != nil {
-		return "", 0, sourceBytes, err
+	if streamErr != nil {
+		log.Printf("video AV1 stream encode fell back to file encode: %v", streamErr)
+		if err := profile.encodeAV1WebM(ctx, inputPath, outputPath); err != nil {
+			return "", 0, sourceBytes, err
+		}
 	}
+	return uploadOptimizedVideo(ctx, outputPath, userID, sourceBytes)
+}
+
+func uploadOptimizedVideo(ctx context.Context, outputPath, userID string, sourceBytes int64) (string, int64, int64, error) {
 	info, err := os.Stat(outputPath)
 	if err != nil || info.Size() == 0 {
 		return "", 0, sourceBytes, fmt.Errorf("AV1 encoder produced no output")
@@ -2617,20 +2644,55 @@ func transcodeAndUploadAV1(ctx context.Context, sourceURL, userID string) (strin
 	return publicURL, info.Size(), sourceBytes, nil
 }
 
-func downloadGeneratedVideo(ctx context.Context, sourceURL, destination string) (int64, error) {
+func openGeneratedVideo(ctx context.Context, sourceURL string) (*http.Response, error) {
 	parsed, err := url.Parse(sourceURL)
 	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
-		return 0, fmt.Errorf("generated video URL must be public http(s)")
+		return nil, fmt.Errorf("generated video URL must be public http(s)")
 	}
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, sourceURL, nil)
 	resp, err := backendClient.Do(req)
 	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode >= 300 {
+		resp.Body.Close()
+		return nil, fmt.Errorf("video download returned %d", resp.StatusCode)
+	}
+	return resp, nil
+}
+
+// downloadAndEncodeGeneratedVideo saves the source to destination while
+// encoding it to outputPath. err is a download failure; streamErr means the
+// download is complete but the encode must be retried from destination.
+func (p av1Profile) downloadAndEncodeGeneratedVideo(ctx context.Context, sourceURL, destination, outputPath string) (n int64, streamErr, err error) {
+	resp, err := openGeneratedVideo(ctx, sourceURL)
+	if err != nil {
+		return 0, nil, err
+	}
+	defer resp.Body.Close()
+	out, err := os.Create(destination)
+	if err != nil {
+		return 0, nil, err
+	}
+	n, streamErr = p.encodeAV1WebMStream(ctx, io.LimitReader(resp.Body, maxGeneratedVideoBytes+1), out, outputPath)
+	if closeErr := out.Close(); closeErr != nil {
+		return n, nil, closeErr
+	}
+	if n > maxGeneratedVideoBytes {
+		return n, nil, fmt.Errorf("generated video exceeds 256 MiB")
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return n, nil, ctxErr
+	}
+	return n, streamErr, nil
+}
+
+func downloadGeneratedVideo(ctx context.Context, sourceURL, destination string) (int64, error) {
+	resp, err := openGeneratedVideo(ctx, sourceURL)
+	if err != nil {
 		return 0, err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode >= 300 {
-		return 0, fmt.Errorf("video download returned %d", resp.StatusCode)
-	}
 	out, err := os.Create(destination)
 	if err != nil {
 		return 0, err

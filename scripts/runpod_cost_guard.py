@@ -48,7 +48,9 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-REST_BASE = "https://rest.runpod.io/v1"
+import runpod_control
+
+REST_BASE = runpod_control.BASE
 GRAPHQL_URL = "https://api.runpod.io/graphql"
 QUEUE_BASE = "https://api.runpod.ai/v2"
 DEFAULT_PREFIXES = ("cog-manifold-h3", "omniserve-minimax-music3", "omniserve-yue2-")
@@ -92,6 +94,59 @@ def load_env(path: pathlib.Path) -> None:
         os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
 
 
+def _graphql_fallback_for_rest(
+    url: str,
+    api_key: str,
+    method: str,
+    payload: dict[str, Any] | None,
+) -> Any:
+    """Fallback to RunPod GraphQL API when rest.runpod.io DNS is unavailable."""
+    if not url.startswith(REST_BASE):
+        return None
+    rel = url[len(REST_BASE):].split("?", 1)[0].rstrip("/")
+    gql_req = lambda q, variables=None: request_json(
+        GRAPHQL_URL,
+        api_key,
+        "POST",
+        {"query": q, **({"variables": variables} if variables else {})},
+    )
+    if method == "GET" and rel == "/endpoints":
+        data = gql_req("query{myself{endpoints{id name gpuIds workersMin workersMax idleTimeout templateId networkVolumeId}}}")
+        return ((data or {}).get("data") or {}).get("myself", {}).get("endpoints") or []
+    if method == "GET" and rel == "/pods":
+        data = gql_req("query{myself{pods{id name imageName desiredStatus costPerHr lastStatusChange containerDiskInGb volumeInGb machine{gpuDisplayName} runtime{uptimeInSeconds}}}}")
+        return ((data or {}).get("data") or {}).get("myself", {}).get("pods") or []
+    if method == "GET" and rel == "/networkvolumes":
+        data = gql_req("query{myself{networkVolumes{id name size dataCenterId}}}")
+        return ((data or {}).get("data") or {}).get("myself", {}).get("networkVolumes") or []
+    if method == "GET" and rel.startswith("/billing/"):
+        return []
+    if method == "POST" and rel.startswith("/pods/") and rel.endswith("/stop"):
+        pod_id = urllib.parse.unquote(rel.split("/")[2])
+        return gql_req("mutation($id:String!){podStop(input:{podId:$id}){id desiredStatus}}", {"id": pod_id})
+    if method == "DELETE" and rel.startswith("/pods/"):
+        pod_id = urllib.parse.unquote(rel.split("/")[2])
+        return gql_req("mutation($id:String!){podTerminate(input:{podId:$id})}", {"id": pod_id})
+    if method == "PATCH" and rel.startswith("/endpoints/") and isinstance(payload, dict):
+        ep_id = urllib.parse.unquote(rel.split("/")[2])
+        eps = _graphql_fallback_for_rest(f"{REST_BASE}/endpoints", api_key, "GET", None) or []
+        cur = next((e for e in eps if e.get("id") == ep_id), None)
+        if cur:
+            inp = {
+                "id": ep_id,
+                "name": cur.get("name"),
+                "gpuIds": cur.get("gpuIds"),
+                "templateId": cur.get("templateId"),
+                "workersMin": payload.get("workersMin", cur.get("workersMin", 0)),
+                "workersMax": payload.get("workersMax", cur.get("workersMax", 0)),
+                "idleTimeout": payload.get("idleTimeout", cur.get("idleTimeout", 5)),
+            }
+            if cur.get("networkVolumeId"):
+                inp["networkVolumeId"] = cur["networkVolumeId"]
+            return gql_req("mutation($input:EndpointInput!){saveEndpoint(input:$input){id workersMin workersMax idleTimeout}}", {"input": inp})
+    return None
+
+
 def request_json(
     url: str,
     api_key: str,
@@ -100,6 +155,15 @@ def request_json(
     *,
     raw_auth: bool = False,
 ) -> Any:
+    if url.startswith(REST_BASE + "/"):
+        def fetch(path: str, verb: str, body: dict | None) -> Any:
+            return _request(REST_BASE + path, api_key, verb, body, False)
+
+        return runpod_control.control(fetch, url[len(REST_BASE):], method, payload)
+    return _request(url, api_key, method, payload, raw_auth)
+
+
+def _request(url: str, api_key: str, method: str, payload: dict | None, raw_auth: bool) -> Any:
     data = json.dumps(payload).encode() if payload is not None else None
     request = urllib.request.Request(
         url,
@@ -118,6 +182,14 @@ def request_json(
     except urllib.error.HTTPError as error:
         detail = error.read().decode(errors="replace")
         raise RuntimeError(f"RunPod {method} {url} returned {error.code}: {detail}") from error
+    except urllib.error.URLError:
+        # Missing billing is unknown, not zero. Never replay an uncertain PATCH.
+        if url.startswith(REST_BASE + "/"):
+            raise
+        fallback = _graphql_fallback_for_rest(url, api_key, method, payload)
+        if fallback is not None:
+            return fallback
+        raise
     return json.loads(body) if body else {}
 
 
@@ -354,15 +426,22 @@ def attached_volume_ids(endpoints: list[dict[str, Any]]) -> set[str]:
     return attached
 
 
+def volume_usd(volume: dict[str, Any]) -> float:
+    gb = int(volume.get("size") or 0)
+    if volume.get("type") == "HIGH_PERFORMANCE":
+        return gb * 0.14
+    return min(gb, 1000) * STORAGE_USD_PER_GB_MONTH + max(gb - 1000, 0) * 0.05
+
+
 def volume_messages(volumes: list[dict[str, Any]], endpoints: list[dict[str, Any]]) -> tuple[list[str], float]:
     attached = attached_volume_ids(endpoints)
-    monthly = round(sum(int(volume.get("size") or 0) for volume in volumes) * STORAGE_USD_PER_GB_MONTH, 2)
+    monthly = round(sum(map(volume_usd, volumes)), 2)
     messages: list[str] = []
     for volume in volumes:
         if str(volume.get("id") or "") in attached:
             continue
         size = int(volume.get("size") or 0)
-        messages.append(f"network volume {volume.get('name')} ({volume.get('id')}, {size} GB, about ${size * STORAGE_USD_PER_GB_MONTH:.2f}/month) is attached to no endpoint; archive to R2 and delete if unused")
+        messages.append(f"network volume {volume.get('name')} ({volume.get('id')}, {size} GB, about ${volume_usd(volume):.2f}/month) is attached to no endpoint; archive to R2 and delete if unused")
     limit = env_usd(STORAGE_MONTHLY_ENV, STORAGE_MONTHLY_USD)
     if monthly > limit:
         messages.append(f"network volume storage is about ${monthly:.2f}/month, above ${limit:.2f}")
@@ -608,6 +687,8 @@ def run(api_key: str, state_path: pathlib.Path, threshold: int, apply: bool, cap
             }
 
         if action is not None:
+            if not endpoint.get("supportsIdle", True):
+                action["patch"].pop("idleTimeout", None)
             action["applied"] = False
             if apply:
                 # Recheck immediately so a newly queued job always wins the race.
@@ -664,7 +745,7 @@ def run(api_key: str, state_path: pathlib.Path, threshold: int, apply: bool, cap
             name = str(pod.get("name") or "")
             image = str(pod.get("imageName") or "")
             running = str(pod.get("desiredStatus") or "").upper() == "RUNNING"
-            scratch = running and any(name.startswith(prefix) for prefix in SCRATCH_PREFIXES)
+            scratch = running and not pod.get("networkVolume") and any(name.startswith(prefix) for prefix in SCRATCH_PREFIXES)
             age_hours = pod_age_hours(pod, now)
             stale_count = consecutive(
                 int(old_pod_counts.get(pod_id) or 0),
@@ -764,7 +845,9 @@ def run(api_key: str, state_path: pathlib.Path, threshold: int, apply: bool, cap
         for volume in volumes:
             size = int(volume.get("size") or 0)
             report["allocated_storage_gb"] += size
-            report["network_volumes"].append({"id": volume.get("id"), "name": volume.get("name"), "size_gb": size, "data_center": volume.get("dataCenterId")})
+            report["network_volumes"].append({"id": volume.get("id"), "name": volume.get("name"), "size_gb": size,
+                                              "data_center": volume.get("dataCenterId"), "tier": volume.get("type"),
+                                              "monthly_usd": round(volume_usd(volume), 2)})
         volume_alerts, report["storage_monthly_usd"] = volume_messages(volumes, endpoints)
         report["account_alerts"] += volume_alerts
     except Exception as error:

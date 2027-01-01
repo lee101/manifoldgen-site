@@ -1,0 +1,2 @@
+# Generated Three.js shaders preserve vendor whitespace inside template strings.
+frontend/public/world-editor/editor.js linguist-generated whitespace=-trailing-space

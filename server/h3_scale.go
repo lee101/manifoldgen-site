@@ -73,6 +73,8 @@ type h3ScaleReaperState struct {
 	mu         sync.Mutex
 	generation uint64
 	running    bool
+	health     h3ScaleHealth
+	healthAt   time.Time
 }
 
 type h3ScaleEndpoint struct {
@@ -124,6 +126,17 @@ func h3ControlRequest(method, requestURL string, payload interface{}, output int
 			return err
 		}
 	}
+	// Translate after checking the logical endpoint and min/max against both guards.
+	if base := h3ControlBase(); strings.HasSuffix(base, "/v2") && strings.HasPrefix(requestURL, base+"/endpoints/") {
+		requestURL = strings.TrimSuffix(strings.Replace(requestURL, base+"/endpoints/", base+"/serverless/", 1), "/update")
+		if method != http.MethodGet {
+			settings, ok := payload.(map[string]interface{})
+			if !ok || (settings["scalerType"] != "REQUEST_COUNT" && settings["scalerType"] != "QUEUE_DELAY") {
+				return fmt.Errorf("unsupported RunPod capacity settings")
+			}
+			method, payload = http.MethodPatch, runpodV2Capacity(settings)
+		}
+	}
 	var body io.Reader
 	if payload != nil {
 		encoded, err := json.Marshal(payload)
@@ -158,11 +171,56 @@ func h3ControlRequest(method, requestURL string, payload interface{}, output int
 }
 
 func h3ControlBase() string {
-	return strings.TrimRight(getEnv("H3_RUNPOD_CONTROL_URL", "https://rest.runpod.io/v1"), "/")
+	return strings.TrimRight(getEnv("H3_RUNPOD_CONTROL_URL", "https://api.runpod.io/v2"), "/")
+}
+
+func runpodV2Capacity(settings map[string]interface{}) map[string]interface{} {
+	// Queue + request-count rejects idleTimeout. The application reaper still
+	// owns the grace period; never change a partial max-only update into a pin.
+	workers := map[string]interface{}{}
+	if min, ok := settings["workersMin"]; ok {
+		workers["min"] = min
+	}
+	if max, ok := settings["workersMax"]; ok {
+		workers["max"] = max
+	}
+	out := map[string]interface{}{
+		"workers": workers,
+		"scaling": map[string]interface{}{"type": "REQUEST_COUNT", "requestCount": settings["scalerValue"]},
+	}
+	if settings["scalerType"] == "QUEUE_DELAY" {
+		out["scaling"] = map[string]interface{}{"type": "QUEUE_DELAY", "queueDelay": settings["scalerValue"]}
+		workers["idleTimeout"] = settings["idleTimeout"]
+	}
+	if timeout, ok := settings["executionTimeoutMs"]; ok {
+		out["timeout"] = timeout
+	}
+	if enabled, ok := settings["flashboot"].(bool); ok {
+		out["flashboot"] = "OFF"
+		if enabled {
+			out["flashboot"] = "FLASHBOOT"
+		}
+	}
+	return out
 }
 
 func h3EndpointConfig(endpointID string) (h3ScaleEndpoint, error) {
 	var config h3ScaleEndpoint
+	if strings.HasSuffix(h3ControlBase(), "/v2") {
+		var response struct {
+			Workers struct {
+				Max *int `json:"max"`
+			} `json:"workers"`
+		}
+		if err := h3ControlRequest(http.MethodGet, h3ControlBase()+"/serverless/"+url.PathEscape(endpointID), nil, &response); err != nil {
+			return config, err
+		}
+		if response.Workers.Max == nil || *response.Workers.Max < 0 {
+			return config, fmt.Errorf("RunPod omitted worker limit")
+		}
+		config.WorkersMax = *response.Workers.Max
+		return config, nil
+	}
 	err := h3ControlRequest(
 		http.MethodGet,
 		h3ControlBase()+"/endpoints/"+url.PathEscape(endpointID),
@@ -173,13 +231,15 @@ func h3EndpointConfig(endpointID string) (h3ScaleEndpoint, error) {
 }
 
 func h3EndpointIdleSeconds(endpointID string) int {
-	// The flex lane carries all normal traffic: a warm worker (~55 s per clip)
-	// beats a multi-minute cold start, so it idles for a minute by default.
+	// The managed timeout and the application reaper both follow demand.
 	if flex, ok := h3FlexLane(); ok && endpointID == flex.RunpodEndpointID {
 		if configured, err := strconv.Atoi(strings.TrimSpace(os.Getenv("H3_FLEX_RUNPOD_IDLE_SECONDS"))); err == nil && configured >= 5 && configured <= 600 {
 			return configured
 		}
-		return 60
+		if os.Getenv("H3_FLEX_ADAPTIVE_IDLE") == "0" {
+			return 60
+		}
+		return flexDemand.observe(time.Now(), false)
 	}
 	_, pink := h3LaneEnv("H3_PINKCHERRY")
 	if endpointID == "" || endpointID != pink {
@@ -227,13 +287,22 @@ func h3SetWorkersMax(endpointID string, workersMax int) error {
 
 func h3SetWorkersMaxExact(endpointID string, workersMax int) error {
 	executionTimeoutMs, flashboot := h3EndpointSettings(endpointID)
+	scaler, value, idle := "REQUEST_COUNT", 1, h3EndpointIdleSeconds(endpointID)
+	// REQUEST_COUNT ignores the idle timeout. Use the provider's queue-delay
+	// scaler only for active Flex, leaving the other lanes and pause untouched.
+	if lane, ok := h3FlexLane(); ok && lane.RunpodEndpointID == endpointID && workersMax > 0 && strings.HasSuffix(h3ControlBase(), "/v2") && os.Getenv("H3_FLEX_ADAPTIVE_IDLE") != "0" {
+		scaler, value = "QUEUE_DELAY", 2
+		if idle == 10 && os.Getenv("H3_FLEX_RUNPOD_IDLE_SECONDS") == "" {
+			idle = 25
+		}
+	}
 	return h3NoteWorkersMax(endpointID, workersMax, h3ControlRequest(
 		http.MethodPost,
 		h3ControlBase()+"/endpoints/"+url.PathEscape(endpointID)+"/update",
 		map[string]interface{}{
-			"workersMin": 0, "workersMax": workersMax, "idleTimeout": h3EndpointIdleSeconds(endpointID),
+			"workersMin": 0, "workersMax": workersMax, "idleTimeout": idle,
 			"executionTimeoutMs": executionTimeoutMs, "flashboot": flashboot,
-			"scalerType": "REQUEST_COUNT", "scalerValue": 1,
+			"scalerType": scaler, "scalerValue": value,
 		},
 		nil,
 	))
@@ -262,6 +331,9 @@ func submitScaledH3RunpodJob(route h3WorkerRoute, input map[string]interface{}, 
 		status, err = callH3Runpod(route.RunpodEndpointID, "/run", http.MethodPost, runpodRunBody(input, h3JobBudget(route, input)), queued)
 		paused := status == http.StatusConflict && err != nil && strings.Contains(err.Error(), "ENDPOINT_PAUSED")
 		if !paused {
+			if route.Variant == h3FlexVariant && err == nil && status >= 200 && status < 300 && queued != nil && queued.ID != "" {
+				flexDemand.observe(time.Now(), true)
+			}
 			return status, err
 		}
 		// Management reads and queue state can be briefly inconsistent after a
@@ -341,7 +413,7 @@ func h3RunpodJobsBusy(endpointID string, providerJobIDs []string) bool {
 func reapH3Endpoint(endpointID string, state *h3ScaleReaperState) {
 	generation := h3ReaperGeneration(state)
 	deadline := time.Now().Add(65 * time.Minute)
-	idleGrace := time.Duration(h3EndpointIdleSeconds(endpointID)-5) * time.Second
+	var idleGrace time.Duration
 	var idleSince time.Time
 	for {
 		currentGeneration := h3ReaperGeneration(state)
@@ -364,12 +436,20 @@ func reapH3Endpoint(endpointID string, state *h3ScaleReaperState) {
 		lock.Lock()
 		var health h3ScaleHealth
 		_, err := callH3Runpod(endpointID, "/health", http.MethodGet, nil, &health)
+		state.mu.Lock()
+		if err == nil {
+			state.health, state.healthAt = health, time.Now()
+		} else {
+			state.healthAt = time.Time{}
+		}
+		state.mu.Unlock()
 		requestedZero := false
 		idle := err == nil && health.Jobs.InProgress == 0 && health.Jobs.InQueue == 0 && !h3TrackedJobBusy(endpointID)
 		if !idle {
 			idleSince = time.Time{}
 		} else if idleSince.IsZero() {
 			idleSince = time.Now()
+			idleGrace = time.Duration(h3EndpointIdleSeconds(endpointID)-5) * time.Second
 		}
 		if idle && time.Since(idleSince) >= idleGrace {
 			err = h3SetWorkersMax(endpointID, 0)

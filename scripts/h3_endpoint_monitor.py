@@ -9,7 +9,7 @@ Remedy (--apply): STUCK recycles the endpoint (workersMax 0, wait, restore). Run
 server/video.go recoverStuckFlexJob moves flex jobs to fal at the flex quote, so users still get their video.
 
 Any issue also goes to a triage agent (diagnosis only, never edits). Tiers, first success wins:
-  1 codex exec --model gpt-6.1-terra   (AUTOFIX_AGENT_BIN / H3_MONITOR_MODEL override)
+  1 codex exec --model gpt-6.2-sol   (AUTOFIX_AGENT_BIN / H3_MONITOR_MODEL override)
   2 DeepSeek chat completions deepseek-flash (DEEPSEEK_API_KEY)
 A tier that is missing, out of credits or failing falls through; with no tier left the deterministic summary is the report.
 """
@@ -57,7 +57,7 @@ def triage_prompt(name: str, issues: list[str], health: dict, endpoint: dict) ->
 
 def tier_codex(prompt: str) -> str:
     binary = os.environ.get("AUTOFIX_AGENT_BIN") or os.environ.get("CODEX_AGENT_BIN") or "codex"
-    model = os.environ.get("H3_MONITOR_MODEL", "gpt-6.1-terra")
+    model = os.environ.get("H3_MONITOR_MODEL", "gpt-6.2-sol")
     cmd = [binary, "exec", "--sandbox", "read-only", "--ephemeral", "--model", model, *shlex.split(os.environ.get("AUTOFIX_AGENT_EXTRA_ARGS", "")), prompt]
     out = subprocess.run(cmd, capture_output=True, text=True, timeout=240, cwd=str(HERE.parent))
     if out.returncode or not out.stdout.strip():
@@ -79,7 +79,7 @@ def tier_deepseek(prompt: str) -> str:
 
 def triage(prompt: str, tiers=None) -> tuple[str, str]:
     errors = []
-    for name, fn in tiers or (("gpt-6.1-terra", tier_codex), ("deepseek-flash", tier_deepseek)):
+    for name, fn in tiers or (("gpt-6.2-sol", tier_codex), ("deepseek-flash", tier_deepseek)):
         try:
             return name, fn(prompt)
         except (OSError, RuntimeError, subprocess.SubprocessError, urllib.error.URLError, KeyError, ValueError) as err:

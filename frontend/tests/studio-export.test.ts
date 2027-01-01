@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { DEFAULT_EXPORT_SETTINGS, clipEnd, exportFormatDetails, exportSize, fitWithin, outputFrameRate, timelineComposition } from '../lib/studio-export';
+import { DEFAULT_EXPORT_SETTINGS, clipEnd, directDraftFrame, exportFormatDetails, exportSize, fitWithin, outputFrameRate, timelineComposition } from '../lib/studio-export';
 import { renderMediaURL, renderSettings, softwareMaxSize } from '../lib/studio-render-job';
 import { DEFAULT_DESIGN_SIZE, STUDIO_ASSET_KEYS, STUDIO_DOCUMENT_KEYS, STUDIO_LUT_KEYS, STUDIO_TEXT_KEYS, documentAudioTrackVolume, documentDesignSize, normalizeDesignSize } from '../lib/studio-document';
 import { MAX_VISUAL_TRACKS, stackOverlappingVisuals } from '../lib/studio-timeline-ops';
-import { DEFAULT_ADJUSTMENTS } from '../lib/studio-grade';
-import { FX_DEFINITIONS } from '../lib/studio-fx/registry';
+import { DEFAULT_ADJUSTMENTS, identityCurves } from '../lib/studio-grade';
+import { createFxLayer, FX_DEFINITIONS } from '../lib/studio-fx/registry';
 import { BLEND_MODES, TRANSITIONS } from '../lib/studio-composite';
 import { STUDIO_FONTS } from '../lib/studio-text';
 import { migrateStudioDocument, type PortableStudioDocument } from '../lib/studio-projects';
@@ -18,6 +18,19 @@ const keys = (node: SchemaNode) => Object.entries(node.properties || {}).filter(
 const sorted = (values: Iterable<unknown>) => [...values].map(String).sort();
 
 describe('export sizing', () => {
+  test('only neutral drafts can bypass the video shader', () => {
+    expect(directDraftFrame('draft', DEFAULT_ADJUSTMENTS)).toBe(true);
+    expect(directDraftFrame('balanced', DEFAULT_ADJUSTMENTS)).toBe(false);
+    expect(directDraftFrame('high', DEFAULT_ADJUSTMENTS)).toBe(false);
+    for (const [key, value] of Object.entries(DEFAULT_ADJUSTMENTS)) {
+      expect(directDraftFrame('draft', { ...DEFAULT_ADJUSTMENTS, [key]: Number(value) + 0.1 })).toBe(false);
+    }
+    expect(directDraftFrame('draft', { ...DEFAULT_ADJUSTMENTS, lutID: 'cinema' })).toBe(false);
+    expect(directDraftFrame('draft', { ...DEFAULT_ADJUSTMENTS, fx: [createFxLayer('bloom')] })).toBe(false);
+    const curves = identityCurves();
+    curves.red[0][1] = 0.2;
+    expect(directDraftFrame('draft', { ...DEFAULT_ADJUSTMENTS, curves })).toBe(false);
+  });
   test('fitWithin keeps even dimensions and an encoder-safe minimum', () => {
     expect(fitWithin(1920, 1080, 1280, 720)).toEqual({ width: 1280, height: 720 });
     expect(fitWithin(1921, 1081, 4096, 4096)).toEqual({ width: 1922, height: 1082 });

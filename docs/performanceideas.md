@@ -114,3 +114,11 @@ Two issues found and fixed on prod:
 ## Bench
 
 Scripts are in the session scratchpad (not committed): `bench.py` (per-config server runs plus PSNR vs baseline), `ab.py` (interleaved A/B across library builds plus PSNR vs PyTorch), `vram.py` (per-process peak VRAM), `ref.py` (spandrel fp32 reference). The input is `omniserve-native/matte/bench/gs2k.png` resized.
+
+# Video post-processing (2026-12-20)
+
+Live video traffic is fal H3 Max / OpenPaths (self-hosted RunPod H3 lanes ran 0 jobs in 28 days), so the wall time we own is `optimizeGeneratedVideo`: download, AV1 encode, R2 upload.
+
+- [x] **Stream download into NVENC** (`downloadAndEncodeGeneratedVideo`, `encodeAV1WebMStream`). fal MP4s are faststart, so ffmpeg reads `pipe:0` while the body is also spooled to disk; a failed stream (moov at end, no NVENC) re-encodes from the spool with the old NVENC -> SVT path. Decoded output is identical (framemd5) to the file encode. 6 real fal 1344x768 5 s clips x 3 rounds: 37.2 s -> 25.8 s total (-31%, ~0.64 s per job). Deployed 2026-12-20 (binary 426a3033).
+- [x] **1 s in-progress status polls** (`videoStatusPollInterval`, was 2-2.5 s) for fal H3 Max and the app.nz H3 loop: completion seen ~0.75 s sooner on average.
+- Rejected: NVENC presets p2/p4/p7 (within 3% wall, same SSIM 0.9859); NVDEC decode (identical bytes, only -80 ms/clip, adds a VRAM/format failure mode); piped MP3 out in YuE (loses the Xing VBR header).

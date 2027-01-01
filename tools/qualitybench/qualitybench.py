@@ -52,14 +52,19 @@ def resize_w(frame, width=960):
     return cv2.resize(frame, (width, h), interpolation=cv2.INTER_AREA if frame.shape[1] > width else cv2.INTER_CUBIC)
 
 
-def audio_db(path):
+def audio_stats(path):
     proc = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
                           capture_output=True)
     a = np.frombuffer(proc.stdout, dtype=np.float32)
-    if a.size < 1600:
-        return None
+    if proc.returncode or a.size < 1600:
+        return None, 0
     rms = float(np.sqrt((a ** 2).mean()))
-    return round(20 * np.log10(rms + 1e-9), 1) if rms > 1e-5 else None
+    level = round(20 * np.log10(rms + 1e-9), 1) if np.isfinite(rms) and rms > 1e-5 else None
+    return level, int(a.size)
+
+
+def audio_db(path):
+    return audio_stats(path)[0]
 
 
 def psnr(a, b):
@@ -78,6 +83,7 @@ def metrics(path, inputs, scene):
     diffs = np.array([np.abs(gray[i] - gray[i - 1]).mean() for i in range(1, len(gray))]) if len(gray) > 1 else np.zeros(1)
     med = float(np.median(diffs)) + 1e-6
     luma = np.array([g.mean() for g in gray])
+    level, samples = audio_stats(path)
     x = np.arange(len(luma))
     trend = np.polyval(np.polyfit(x, luma, 1), x) if len(luma) > 2 else luma
     m = {
@@ -88,7 +94,9 @@ def metrics(path, inputs, scene):
         "jumps": int((diffs > 4 * med + 2).sum()),
         "flicker": round(float(np.std(luma - trend)), 2),
         "drift": round(float(np.abs(small[0].astype(np.float32) - small[-1].astype(np.float32)).mean()), 1),
-        "audio_db": audio_db(path),
+        "audio_db": level, "audio_samples_16k": samples,
+        "frozen_fraction": round(float(np.mean(diffs <= 0.25)), 4),
+        "black_fraction": round(float(np.mean(luma <= 2.0)), 4),
     }
     ref = inputs / f"{scene}.png" if inputs else None
     if ref is not None and ref.exists():

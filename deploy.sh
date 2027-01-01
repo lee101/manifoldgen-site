@@ -18,6 +18,11 @@ fi
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 
+if [[ ${1:-} == --server-only ]]; then
+  shift
+  exec bash deploy/server-only.sh "$@"
+fi
+
 echo "=== ManifoldGen Site Deploy ==="
 echo ""
 
@@ -93,7 +98,7 @@ require_commands() {
   fi
 }
 
-require_commands aws bun curl find flock go jq rsync sha256sum sort xargs
+require_commands aws bun curl find flock go jq python3 rsync sha256sum sort xargs
 
 if [ "$SKIP_LOCAL_INSTALL" != "0" ] && [ "$SKIP_LOCAL_INSTALL" != "1" ]; then
   echo "ERROR: MANIFOLDGEN_SKIP_LOCAL_INSTALL must be 0 or 1"
@@ -104,13 +109,13 @@ fi
 # and R2 commands still run as the invoking user, keeping their caches and
 # credentials intact.
 if [ "$SKIP_LOCAL_INSTALL" != "1" ]; then
-  require_commands nginx openssl systemctl
+  require_commands nginx openssl systemctl node timeout blc "${CHROME_BIN:-/usr/bin/google-chrome-stable}"
   if [ "$(id -u)" -ne 0 ]; then
     require_commands sudo
     echo "Checking permission to update $DEPLOY_ROOT ..."
     # Avoid an unnecessary prompt on hosts with passwordless sudo. If sudo does
     # require authentication, ask once now rather than halfway through deploy.
-    if ! sudo -n true 2>/dev/null; then
+    if ! sudo -n -v 2>/dev/null; then
       sudo -v
     fi
     SUDO=(sudo)
@@ -222,6 +227,8 @@ else
   echo "  ⚠ i18n-build failed; shipping English-only"
 fi
 
+python3 scripts/check_site_links.py frontend/out
+
 SERVER_BUILD_FLAGS=()
 GPU_SEARCH_ENABLED=0
 GPU_MOD_FILE=""
@@ -295,6 +302,9 @@ else
     /etc/nginx/ssl
   "${SUDO[@]}" install -d -o www-data -g www-data -m 755 "$DEPLOY_ROOT/logs"
   # Keep the scheduled cost inventory in sync with the deployed application.
+  "${SUDO[@]}" install -D -m 644 "$ROOT/scripts/runpod_control.py" "$DEPLOY_ROOT/scripts/runpod_control.py"
+  "${SUDO[@]}" install -D -m 644 "$ROOT/scripts/runpod_frontier.py" "$DEPLOY_ROOT/scripts/runpod_frontier.py"
+  "${SUDO[@]}" install -D -m 755 "$ROOT/scripts/runpod_adaptive_idle.py" "$DEPLOY_ROOT/scripts/runpod_adaptive_idle.py"
   "${SUDO[@]}" install -D -m 755 "$ROOT/scripts/runpod_cost_guard.py" "$DEPLOY_ROOT/scripts/runpod_cost_guard.py"
   "${SUDO[@]}" install -D -m 755 "$ROOT/scripts/h3_endpoint_monitor.py" "$DEPLOY_ROOT/scripts/h3_endpoint_monitor.py"
   "${SUDO[@]}" install -D -m 755 "$ROOT/scripts/h3_log_rollup.py" "$DEPLOY_ROOT/scripts/h3_log_rollup.py"
@@ -484,13 +494,20 @@ fi
 echo ""
 echo "[3/4] Syncing to s3://$R2_BUCKET/ ..."
 
-# Browser uploads use presigned PUT URLs against the R2 S3 endpoint. R2 still
-# evaluates the bucket CORS policy before it evaluates the signature, so keep
-# the policy deployed alongside the frontend that relies on it.
-"${AWS[@]}" s3api put-bucket-cors \
-  --bucket "$R2_BUCKET" \
-  --cors-configuration "file://$ROOT/config/r2-cors.json"
-echo "  ✓ Browser upload CORS configured"
+# Browser uploads use presigned PUT URLs against the R2 S3 endpoint. Only
+# update the bucket CORS policy when config/r2-cors.json actually changed.
+CORS_STATE_FILE="${MANIFOLDGEN_R2_CORS_STATE:-/nvme0n1-disk/tmp/manifoldgen-r2-cors.sha256}"
+CORS_HASH="$(sha256sum "$ROOT/config/r2-cors.json" | cut -d' ' -f1)"
+if [ "${MANIFOLDGEN_R2_SYNC:-changed}" = "full" ] || [ ! -f "$CORS_STATE_FILE" ] || [ "$(cat "$CORS_STATE_FILE" 2>/dev/null)" != "$CORS_HASH" ]; then
+  "${AWS[@]}" s3api put-bucket-cors \
+    --bucket "$R2_BUCKET" \
+    --cors-configuration "file://$ROOT/config/r2-cors.json"
+  mkdir -p "$(dirname "$CORS_STATE_FILE")"
+  printf '%s\n' "$CORS_HASH" > "$CORS_STATE_FILE"
+  echo "  ✓ Browser upload CORS configured"
+else
+  echo "  ✓ Browser upload CORS unchanged"
+fi
 
 if [ -d "$OUT_DIR/_next" ]; then
   "${AWS[@]}" s3 sync "$OUT_DIR/_next" "s3://$R2_BUCKET/$(s3_key "$STATIC_PATH/_next")" "${SYNC_OPTS[@]}" \
@@ -562,7 +579,7 @@ purge_urls() {
   local zone_id="$1"
   shift
   local urls=("$@")
-  local batch_size=100
+  local batch_size=30
   local total=${#urls[@]}
   local failed=0
   local -a cf_auth_headers=()
@@ -670,6 +687,16 @@ else
 fi
 
 echo ""
+if [ "$SKIP_LOCAL_INSTALL" = "0" ]; then
+  echo "  Checking exported navigation through nginx (including stale tabs)..."
+  failed=0
+  SITE_URL="$APP_URL" timeout 90 node frontend/tests/e2e/export-navigation.cjs || failed=1
+  bash scripts/check-live-links.sh "$APP_URL" || failed=1
+  if (( failed )); then
+    echo "ERROR: published, but live navigation checks failed" >&2
+    exit 1
+  fi
+fi
 echo "=== Deploy Complete ==="
 echo ""
 echo "  App:     $APP_URL/"

@@ -55,7 +55,8 @@ const nextConfig: NextConfig = {
     : {
         async rewrites() {
           return [
-            { source: '/api/:path*', destination: `${apiOrigin}/api/:path*` },
+            // Dynamic documentation pages must reach the App Router, not the JSON API.
+            { source: '/api/:path((?!video-generators(?:/|$)).*)', destination: `${apiOrigin}/api/:path` },
             { source: '/images/:path*', destination: `${apiOrigin}/images/:path*` },
             { source: '/pose-assets/:path*', destination: `${apiOrigin}/pose-assets/:path*` },
           ];

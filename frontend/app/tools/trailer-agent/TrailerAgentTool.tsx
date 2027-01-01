@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import ExportCut from '../bloodshot/Export';
 import Link from 'next/link';
 import { Check, Clapperboard, Download, Film, Loader2, ScanSearch, Sparkles, Wand2, X } from 'lucide-react';
 import { loadStoredUser, refreshUser, saveUser, type StoredUser } from '@/lib/auth';
@@ -22,6 +23,7 @@ type JobPayload = { job?: { status?: string; result?: JobResult; error?: string 
 type Phase = 'idle' | 'queued' | 'processing' | 'done' | 'error';
 
 export default function TrailerAgentTool({ example = '' }: { example?: string }) {
+  const bloodshot = example === "red-kite";
   const pack = TRAILER_EXAMPLES[example] || TRAILER_EXAMPLES['conjurers-soul'];
   const [user, setUser] = useState<StoredUser | null>(null);
   const [brief, setBrief] = useState(pack.brief);
@@ -31,7 +33,7 @@ export default function TrailerAgentTool({ example = '' }: { example?: string })
   const [lyrics, setLyrics] = useState(pack.lyrics);
   const [consistentCharacters, setConsistentCharacters] = useState(true);
   const [consistencyPasses, setConsistencyPasses] = useState(2);
-  const [maxShots, setMaxShots] = useState(8);
+  const [maxShots, setMaxShots] = useState(bloodshot ? 6 : 8);
   const [phase, setPhase] = useState<Phase>('idle');
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -60,6 +62,11 @@ export default function TrailerAgentTool({ example = '' }: { example?: string })
     const currentUser = user || loadStoredUser();
     if (!currentUser?.api_key) { setError('Sign in to run the trailer agent.'); return; }
     if (!brief.trim()) { setError('A trailer brief is required.'); return; }
+    if (bloodshot) {
+      const count = brief.split('\n').filter(line => /^SHOT\s+\d+\s*[—–-]/i.test(line.trim())).length;
+      if (count && count !== maxShots) { setError("Match the Shots selector to your SHOT lines before paying."); return; }
+      if (!window.confirm("Use account credits for this " + maxShots + "-shot " + (sketch ? "sketch" : "render") + "? The final charge depends on generated assets.")) return;
+    }
     setError(''); setResult(null);
     try {
       setPhase('queued'); setStatus(sketch ? 'Queuing the RA2 sketch…' : 'Queuing the trailer agent…');
@@ -112,13 +119,18 @@ export default function TrailerAgentTool({ example = '' }: { example?: string })
   return <main className={styles.page}>
     <header className={styles.header}>
       <Link href="/tools" className={styles.back}>All tools</Link>
-      <div className={styles.brand}><Clapperboard size={14} /> CINEMATIC TRAILER AGENT</div>
+      <div className={styles.brand}><Clapperboard size={14} /> {bloodshot ? 'BLOODSHOT / SHORT FILM' : 'CINEMATIC TRAILER AGENT'}</div>
       <Link href="/account" className={styles.account}>{user ? `${(user.credits_usd ?? user.credits * (user.credit_price_usd || .01)).toFixed(2)} USD` : 'Sign in'}</Link>
     </header>
 
     <section className={styles.hero}>
+      {bloodshot ? <>
+        <h1>Plan the shots.<br /><span>Own the cut.</span></h1>
+        <p>Start with The Red Kite or write your own. Sketch the cast before committing to motion. Both sketch and H3 generation use account credits. The local editor is free.</p>
+        <ExportCut />
+      </> : <>
       <h1>One brief.<br /><span>Locked characters.</span></h1>
-      <p>Grok 4.6 writes the cut. Sketch on RA2 until the world and faces hold. Then GPT Image 2 builds identity sheets, Flash reviews 800px stills, style-transfers into start frames, and H3 animates the accepted stills driven by Gemini speech mixed with the score.</p>
+      <p>Grok 4.6 writes the cut. Sketch on RA2 until the world and faces hold. Then GPT Image 2 builds identity sheets, Flash reviews 800px stills, style-transfers into start frames, and H3 animates the accepted stills driven by Gemini speech mixed with the score.</p></>}
     </section>
 
     <section className={styles.workspace}>

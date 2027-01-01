@@ -5,7 +5,14 @@ const { execFileSync } = require('child_process');
 const { test, expect } = require('@playwright/test');
 
 const API_KEY = 'mg_studio_parity_key';
-const BASELINE = path.resolve(__dirname, '../fixtures/studio-export-parity.json');
+// WebCodecs output depends on the browser build. The Chrome 159 software
+// fixture was rendered independently with the original 5a89c737 renderer.
+function baselinePath(page) {
+  const browser = page.context().browser();
+  const suffix = browser.version().startsWith('159.') && process.env.PLAYWRIGHT_GPU !== '1'
+    ? '-chrome159-software' : '';
+  return path.resolve(__dirname, `../fixtures/studio-export-parity${suffix}.json`);
+}
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'manifold-studio-parity-'));
 const MEDIA = 'https://studio-media.example/parity';
 const PROJECT_ID = '4b8f0a52-8f3c-4b8e-9c55-0d6f6c1f7a10';
@@ -129,27 +136,25 @@ async function renderPageExport(page, document) {
   return frameHashes(output);
 }
 
-function baseline() {
-  return JSON.parse(fs.readFileSync(BASELINE, 'utf8'));
+function baseline(page) {
+  return JSON.parse(fs.readFileSync(baselinePath(page), 'utf8'));
 }
 
 test('Studio export matches the pre-refactor baseline frame for frame', async ({ page }) => {
   test.setTimeout(180_000);
   const hashes = await studioExport(page, parityDocument());
   expect(hashes.video).toHaveLength(90);
-  if (process.env.STUDIO_PARITY_WRITE === '1' || !fs.existsSync(BASELINE)) {
-    fs.writeFileSync(BASELINE, `${JSON.stringify(hashes, null, 1)}\n`);
+  if (process.env.STUDIO_PARITY_WRITE === '1') {
+    fs.writeFileSync(baselinePath(page), `${JSON.stringify(hashes, null, 1)}\n`);
     return;
   }
-  expect(hashes.video).toEqual(baseline().video);
-  expect(hashes.audio).toEqual(baseline().audio);
+  expect(hashes).toEqual(baseline(page));
 });
 
 test('the headless render page reproduces the Studio export exactly', async ({ page }) => {
   test.setTimeout(180_000);
   const hashes = await renderPageExport(page, parityDocument());
-  expect(hashes.video).toEqual(baseline().video);
-  expect(hashes.audio).toEqual(baseline().audio);
+  expect(hashes).toEqual(baseline(page));
 });
 
 test('agent title cards without media render identically in Studio and the render page', async ({ browser }) => {
@@ -164,5 +169,5 @@ test('agent title cards without media render identically in Studio and the rende
   expect(renderHashes.video).toEqual(studioHashes.video);
   expect(renderHashes.audio).toEqual(studioHashes.audio);
   expect(new Set(studioHashes.video).size).toBeGreaterThan(30);
-  expect(studioHashes.video).not.toEqual(baseline().video);
+  expect(studioHashes.video).not.toEqual(baseline(studio).video);
 });

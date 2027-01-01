@@ -9,14 +9,15 @@ const slugs = [
 test('video tool and API directories expose every generator', async ({ page }) => {
   await page.goto('/tools');
   await expect(page.getByTestId('tools-search')).toBeFocused();
-  await expect(page.locator('a[href="/tool/animate-video"], a[href="/tools/character-animator"]')).toBeVisible();
+  const main = page.getByRole('main');
+  await expect(main.locator('a[href="/tool/animate-video"], a[href="/tools/character-animator"]')).toBeVisible();
   for (const slug of ['make-image', 'style-transfer', 'h3-image', 'h3-image-editor', 'character-animator', 'video-background-remover', 'music-generator']) {
-    await expect(page.locator(`a[href="/tools/${slug}"], a[href="/tool/${slug}"]`)).toBeVisible();
+    await expect(main.locator(`a[href="/tools/${slug}"], a[href="/tool/${slug}"]`)).toBeVisible();
   }
 
   await page.goto('/api/video-generators');
   await expect(page.getByRole('heading', { name: 'One API. Every video workflow.' })).toBeVisible();
-  for (const slug of slugs) await expect(page.locator(`a[href="/api/video-generators/${slug}"]`)).toBeVisible();
+  for (const slug of slugs) await expect(main.locator(`a[href="/api/video-generators/${slug}"]`)).toBeVisible();
 });
 
 test('Animation Transfer uploads both sources, prices measured compute, and hands the result to Studio', async ({ page }) => {
@@ -68,6 +69,7 @@ test('image generator submits branded model request and hands output to Studio',
   await page.goto('/tools/seedance-2-image');
   await page.getByLabel('Starting image URL').fill('https://media.example/start.webp');
   await page.getByRole('button', { name: 'Generate with Seedance Image' }).click();
+  await expect(page.getByTestId('video-generator-output')).toHaveAttribute('src', 'https://media.example/generated.webm');
   const editor = page.getByRole('link', { name: 'Edit in Studio' });
   await expect(editor).toBeVisible({ timeout: 10_000 });
   expect(requestBody).toMatchObject({

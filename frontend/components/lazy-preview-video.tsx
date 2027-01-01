@@ -17,7 +17,7 @@ export default function LazyPreviewVideo({ src, ...props }: VideoHTMLAttributes<
         setNear(true);
         observer.disconnect();
       }
-    }, { rootMargin: '600px' });
+    }, { rootMargin: window.matchMedia('(max-width: 767px)').matches ? '0px' : '600px' });
     observer.observe(el);
     return () => observer.disconnect();
   }, [near]);

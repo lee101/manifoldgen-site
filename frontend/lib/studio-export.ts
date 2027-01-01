@@ -17,7 +17,7 @@ import {
   type VideoSample,
 } from 'mediabunny';
 import { DEFAULT_ADJUSTMENTS, StudioRenderer } from './studio-renderer';
-import type { StudioAdjustments, StudioLUT } from './studio-grade';
+import { curvesActive, type StudioAdjustments, type StudioLUT } from './studio-grade';
 import { fxAnimated } from './studio-fx/registry';
 import { blendMode, clipWindow, transitionState, wipeRect, type StudioBlendMode, type StudioCrop, type StudioTransition } from './studio-composite';
 import type { StudioTextStyle } from './studio-text';
@@ -26,6 +26,15 @@ export type ExportFormat = 'mp4-h264' | 'webm-vp9' | 'webm-av1';
 export type ExportResolution = 'source' | '2160p' | '1440p' | '1080p' | '720p';
 export type ExportFrameRate = 'source' | 24 | 30 | 60;
 export type ExportQuality = 'draft' | 'balanced' | 'high';
+
+// Avoid a synchronous WebGL readback per video frame for ungraded drafts.
+// Final-quality renders retain the reference shader's color conversion.
+export function directDraftFrame(quality: ExportQuality, adjustments: StudioAdjustments) {
+  if (quality !== 'draft' || adjustments.lutID || adjustments.fx?.length || curvesActive(adjustments.curves)) return false;
+  return Object.entries(DEFAULT_ADJUSTMENTS).every(([key, value]) =>
+    adjustments[key as keyof StudioAdjustments] === value);
+}
+
 export type ExportAudioCodec = 'aac' | 'opus';
 export type ExportSettings = {
   format: ExportFormat;
@@ -214,6 +223,7 @@ export async function renderStudioVideo(job: StudioExportJob) {
   });
   type ExportVisualState = {
     asset: StudioExportAsset;
+    direct: boolean;
     /** Images composite from a persistent raster; videos share sharedRaster. */
     rasterCanvas: HTMLCanvasElement | null;
     /** Glitched stills retain their source so the shader can animate them. */
@@ -265,10 +275,13 @@ export async function renderStudioVideo(job: StudioExportJob) {
     const workCanvas = document.createElement('canvas');
     workCanvas.width = width;
     workCanvas.height = height;
-    const compositor = workCanvas.getContext('2d', { alpha: false, desynchronized: true });
+    const softwareDraft = settings.quality === 'draft' && !hardwareSupported;
+    const compositor = workCanvas.getContext('2d', {
+      alpha: false, desynchronized: !softwareDraft, willReadFrequently: softwareDraft,
+    });
     if (!compositor) throw new Error('This browser cannot start the timeline compositor');
     compositor.imageSmoothingEnabled = true;
-    compositor.imageSmoothingQuality = 'high';
+    compositor.imageSmoothingQuality = softwareDraft ? 'medium' : 'high';
     if (!sharedRasterContext) throw new Error('This browser cannot prepare the export frame buffer');
 
     // Editable text starts as a crisp transparent PNG, but the 2D
@@ -285,7 +298,8 @@ export async function renderStudioVideo(job: StudioExportJob) {
     }
 
     for (const asset of visualAssets) {
-      const state: ExportVisualState = { asset, rasterCanvas: null, imageSource: null, input: null, iterator: null, current: null, next: null };
+      const direct = asset.kind === 'video' && directDraftFrame(settings.quality, asset.adjustments);
+      const state: ExportVisualState = { asset, direct, rasterCanvas: null, imageSource: null, input: null, iterator: null, current: null, next: null };
       if (asset.kind === 'image') {
         const image = new Image();
         image.src = asset.url;
@@ -366,6 +380,7 @@ export async function renderStudioVideo(job: StudioExportJob) {
         const { asset } = state;
         const transition = transitionState(asset, visualAssets, timestamp);
         if (!transition) continue;
+        let directFrame: VideoFrame | undefined;
         if (state.imageSource) {
           if (sharedContextLost) throw new Error('The graphics context was lost during export. Retry the export once other graphics-heavy tabs are closed.');
           resizeSharedRaster(asset.width, asset.height);
@@ -382,11 +397,18 @@ export async function renderStudioVideo(job: StudioExportJob) {
           const sample = state.current || state.next;
           if (!sample) continue;
           if (sharedContextLost) throw new Error('The graphics context was lost during export. Retry the export once other graphics-heavy tabs are closed.');
-          resizeSharedRaster(asset.width, asset.height);
           const frame = sample.toVideoFrame();
-          sharedRenderer.draw(frame, asset.adjustments, timestamp * 24, { time: sourceTime - asset.trimStart, lut: lutFor(asset), stateKey: asset.id });
-          sharedRenderer.copyToCanvas(sharedRasterContext!);
-          frame.close();
+          if (state.direct) {
+            directFrame = frame;
+          } else {
+            try {
+              resizeSharedRaster(asset.width, asset.height);
+              sharedRenderer.draw(frame, asset.adjustments, timestamp * 24, { time: sourceTime - asset.trimStart, lut: lutFor(asset), stateKey: asset.id });
+              sharedRenderer.copyToCanvas(sharedRasterContext);
+            } finally {
+              frame.close();
+            }
+          }
         }
         const fit = Math.min(width / Math.max(1, asset.width), height / Math.max(1, asset.height));
         const drawWidth = asset.width * fit * asset.stageScale;
@@ -404,13 +426,21 @@ export async function renderStudioVideo(job: StudioExportJob) {
           compositor.rect(rect.x - drawWidth / 2, rect.y - drawHeight / 2, rect.width, rect.height);
           compositor.clip();
         }
-        const sourceWidth = raster.width * (1 - crop.left - crop.right);
-        const sourceHeight = raster.height * (1 - crop.top - crop.bottom);
-        if (sourceWidth >= 1 && sourceHeight >= 1) {
-          compositor.drawImage(raster, raster.width * crop.left, raster.height * crop.top, sourceWidth, sourceHeight,
-            -drawWidth / 2 + drawWidth * crop.left, -drawHeight / 2 + drawHeight * crop.top, drawWidth * (1 - crop.left - crop.right), drawHeight * (1 - crop.top - crop.bottom));
+        const sourceWidth = directFrame?.displayWidth ?? raster.width;
+        const sourceHeight = directFrame?.displayHeight ?? raster.height;
+        const fractionX = 1 - crop.left - crop.right;
+        const fractionY = 1 - crop.top - crop.bottom;
+        try {
+          if (sourceWidth * fractionX >= 1 && sourceHeight * fractionY >= 1) {
+            compositor.drawImage(directFrame ?? raster, sourceWidth * crop.left, sourceHeight * crop.top,
+              sourceWidth * fractionX, sourceHeight * fractionY,
+              -drawWidth / 2 + drawWidth * crop.left, -drawHeight / 2 + drawHeight * crop.top,
+              drawWidth * fractionX, drawHeight * fractionY);
+          }
+        } finally {
+          directFrame?.close();
+          compositor.restore();
         }
-        compositor.restore();
       }
       if (antiAliasRenderer) antiAliasRenderer.draw(workCanvas, DEFAULT_ADJUSTMENTS, index, { fxaa: true });
       await videoSource.add(timestamp, Math.min(frameDuration, duration - timestamp), { keyFrame: index % (outputFPS * 2) === 0 });

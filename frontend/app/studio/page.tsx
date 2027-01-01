@@ -4961,6 +4961,10 @@ export default function StudioPage() {
     const visualAssets = singleAsset ? [{ ...singleAsset, timelineStart: 0 }] : timelineVisuals;
     const exportBase = singleAsset || compositionBase;
     if (!exportBase || !visualAssets.length) throw new Error('Add an image or video to the timeline first');
+    // Progress updates render the whole editor. Coalesce frame callbacks,
+    // but always show the initial and final state.
+    let lastProgress = 0;
+    let lastUpdate = 0;
     return renderStudioVideo({
       visualAssets,
       mediaAssets: singleAsset ? visualAssets : assets,
@@ -4969,7 +4973,13 @@ export default function StudioPage() {
       luts,
       audioTrackVolume: singleAsset ? 1 : audioTrackVolume,
       settings,
-      onProgress: setExportProgress,
+      onProgress: (value) => {
+        const now = performance.now();
+        if (lastProgress && value < 1 && (now - lastUpdate < 200 || (value - lastProgress < 0.02 && now - lastUpdate < 1000))) return;
+        lastProgress = value;
+        lastUpdate = now;
+        setExportProgress(value);
+      },
       diagnostics: perfDiagnostics(),
     });
   }

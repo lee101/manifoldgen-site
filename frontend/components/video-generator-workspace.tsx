@@ -37,7 +37,15 @@ async function responseJSON(response: Response) {
   return data;
 }
 
-export function VideoGeneratorWorkspace({ generator, apiOnly = false }: { generator: VideoGenerator; apiOnly?: boolean }) {
+type WorkspaceProps = { generator: VideoGenerator; apiOnly?: boolean };
+
+export function VideoGeneratorWorkspace(props: WorkspaceProps) {
+  // Flight refreshes may deserialize the same generator into a new object.
+  // Only changing tools should reset the form and its generated output.
+  return <GeneratorForm key={props.generator.slug} {...props} />;
+}
+
+function GeneratorForm({ generator, apiOnly = false }: WorkspaceProps) {
   const defaultPrompt = generator.example?.prompt || 'A cinematic tracking shot through a rain-soaked night market, natural motion, rich reflections';
   const [prompt, setPrompt] = useState(defaultPrompt);
   const [imageURL, setImageURL] = useState(generator.example?.imageURL || '');
@@ -53,14 +61,7 @@ export function VideoGeneratorWorkspace({ generator, apiOnly = false }: { genera
   const [busy, setBusy] = useState(false);
   const stopped = useRef(false);
 
-  useEffect(() => {
-    setPrompt(generator.example?.prompt || 'A cinematic tracking shot through a rain-soaked night market, natural motion, rich reflections');
-    setImageURL(generator.example?.imageURL || '');
-    setSourceVideoURL('');
-    setStatus(generator.example ? 'Example output' : '');
-    setOutputURL(generator.example?.outputURL || '');
-    setError('');
-  }, [generator]);
+  useEffect(() => () => { stopped.current = true; }, []);
 
   const request = useMemo(() => generatorRequest(generator, {
     prompt, imageURL, videoURL: sourceVideoURL, duration, aspectRatio, resolution, includeAudio,
@@ -95,6 +96,7 @@ export function VideoGeneratorWorkspace({ generator, apiOnly = false }: { genera
       setStatus('Rendering video…');
       for (let attempt = 0; attempt < 360 && !stopped.current; attempt += 1) {
         await new Promise((resolve) => window.setTimeout(resolve, 2500));
+        if (stopped.current) return;
         const poll = await fetch(`/api/video-jobs/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${user.api_key}` } });
         const data = await responseJSON(poll);
         const state = String(data.job?.status || data.status || '').toLowerCase();

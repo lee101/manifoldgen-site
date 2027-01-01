@@ -1,0 +1,42 @@
+{
+  "repo": "Wan-AI/Wan2.2-Animate-2-14B-Distilled-Diffusers",
+  "revision": "36b185201c469c756601cb0779f6597dda1d6c01",
+  "files": {
+    "image_encoder/config.json": [498, "c145715057b80f65fab306986f4a4f8e41f0b499745cc5ef0aa9f90ae263c3cb"],
+    "image_encoder/model.safetensors": [1261596224, "e672f7dcb7f46458f8edc218669bc25d7ab1fc48bec53e8bd5b957bc1386a5e4"],
+    "image_processor/merges.txt": [524619, "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a"],
+    "image_processor/preprocessor_config.json": [466, "205d45875859846dc1ca211b9a19f5db72f47e953b396954ee34d48d8e95c3c6"],
+    "image_processor/special_tokens_map.json": [588, "2cdb3b8331a60c92fc1e55a13e9fd61fd2293c5a51275fdcccd62b780052530e"],
+    "image_processor/tokenizer.json": [3642073, "6d9109cc838977f3ca94a379eec36aecc7c807e1785cd729660ca2fc0171fb35"],
+    "image_processor/tokenizer_config.json": [774, "c3d2a67c48a59ffa8fd92de060608524b12cae93acb4fe83e5eb03147a001f5a"],
+    "image_processor/vocab.json": [862328, "5047b556ce86ccaf6aa22b3ffccfc52d391ea4accdab9c2f2407da5b742d4363"],
+    "model_index.json": [560, "c5b489acbab8823cce49b16a2aea972069ba061e6d69cd0b28960a7b4ba5f160"],
+    "scheduler/scheduler_config.json": [820, "b8d06561e695a4fdf8b26b5c8dd1f305aade4a4d771f70019bff1bd2b63adf10"],
+    "text_encoder/config.json": [806, "b5efc7f156f114b13fcb58d3e395f5b51dd3c9317572890b56ed4e6393c1680b"],
+    "text_encoder/model-00001-of-00003.safetensors": [4935812536, "a8e861969c7433e707cc5a74065d795d36cca07ec96eb6763eb4083df7248f58"],
+    "text_encoder/model-00002-of-00003.safetensors": [4983103192, "d57d948ece4837d850b7a859a4415121d57cacf8b9ee1d4db200c67f592902d7"],
+    "text_encoder/model-00003-of-00003.safetensors": [1442935480, "0da9ee284e21d1406df708788db1d502d95d75f69faa25cd26151bf8829b7c5f"],
+    "text_encoder/model.safetensors.index.json": [22512, "44944817a9a9055a60de879bb54163a8cc137c350116b8a122b3b9ae59ba88cf"],
+    "tokenizer/special_tokens_map.json": [7079, "456b58fd240a06c743a7c2cf8008bec501240d68ebd1fc4018ea569505fea270"],
+    "tokenizer/spiece.model": [4548313, "e3909a67b780650b35cf529ac782ad2b6b26e6d1f849d3fbb6a872905f452458"],
+    "tokenizer/tokenizer.json": [16837459, "20a46ac256746594ed7e1e3ef733b83fbc5a6f0922aa7480eda961743de080ef"],
+    "tokenizer/tokenizer_config.json": [61786, "89bef11d01c80a229079666dd470d536aba87b8eaa00b51cc481ba625be59269"],
+    "transformer/config.json": [556, "97ba2b2e5f6a7b5dc42349b7c953c6cc1e839bae9e245cdaf58f2cf440527d33"],
+    "transformer/diffusion_pytorch_model-00001-of-00004.safetensors": [9874594352, "83c9f8fe04ae01429c3e46053d1e55e2134fd1942df63ff3fe7b7aa7d2aeaca4"],
+    "transformer/diffusion_pytorch_model-00002-of-00004.safetensors": [9975380624, "a222285e4eb588d37315c3ccc155a2d33c91c2e93fc7de428005c944ff268f9c"],
+    "transformer/diffusion_pytorch_model-00003-of-00004.safetensors": [9954402920, "0eea9449bfc81f553f804bf2ddd08abeb3ceb043008e3f364b94e1ac5149858c"],
+    "transformer/diffusion_pytorch_model-00004-of-00004.safetensors": [2985521896, "eda459bcd5fe68a5a6fea6e758fe0f70466d31c3f53d54fc443aca876884a2d2"],
+    "transformer/diffusion_pytorch_model.safetensors.index.json": [124131, "b105bd4d55bf8413fd3432ab075c441b125703ed957b6f77b2bca0d7cd68293c"],
+    "vae/config.json": [898, "11f840073d1ed2f4090c738d645994bf896a6c7daea0987a15b4f2ebe89b5128"],
+    "vae/diffusion_pytorch_model.safetensors": [507591892, "d6e524b3fffede1787a74e81b30976dce5400c4439ba64222168e607ed19e793"]
+  },
+  "fp8": {
+    "config.json": [1981, "1730e15aea0a905078c43d5bb5ec411d13a00342e1cb646ada6ab08ac6911ec4"],
+    "diffusion_pytorch_model-00001-of-00004.bin": [4986384514, "70e13d1aeda18e462b4e7e5937a32916d1b25f89ba39da00b717dfd14b08a89d"],
+    "diffusion_pytorch_model-00002-of-00004.bin": [4953820252, "0e448437c7c07f23325b94f88bf2844c4affa9a52c6606f9f4f388e222639c0f"],
+    "diffusion_pytorch_model-00003-of-00004.bin": [4990606344, "594de209dc4e2cd8b9c311d9960a046802fe1fc474a3e20d5ecf61ba3c007c01"],
+    "diffusion_pytorch_model-00004-of-00004.bin": [2028850270, "f573f78df5ede2fa259df902323d76f8f24ef5985d43928c5fc978dcf912aede"],
+    "diffusion_pytorch_model.bin.index.json": [113707, "becc2fe8ee258cf16d4127577195bfc2e3de119a24fb94d1f5ce44c78979bff6"]
+  },
+  "fp8_repo": "lee101/Wan2.2-Animate-2-14B-Distilled-FP8-Transformer"
+}

@@ -1,0 +1,15 @@
+{
+  "/blog/blender-destruction-simulation-online": ["de", "es", "fr", "pt", "it", "nl", "pl", "tr", "ru", "uk", "ar", "hi", "id", "vi", "ja", "ko", "zh"],
+  "/blog/color-grade-video-online-cube-lut": ["de", "es", "fr", "pt", "it", "nl", "pl", "tr", "ru", "uk", "ar", "hi", "id", "vi", "ja", "ko", "zh"],
+  "/blog/composite-vfx-shot-online": ["de", "es", "fr", "pt", "it", "nl", "pl", "tr", "ru", "uk", "ar", "hi", "id", "vi", "ja", "ko", "zh"],
+  "/blog/exploded-view-animation-generator": ["de", "es", "fr", "pt", "it", "nl", "pl", "tr", "ru", "uk", "ar", "hi", "id", "vi", "ja", "ko", "zh"],
+  "/blog/footage-sorter-fcpxml-otio-audio-sync": ["de", "es", "fr", "pt", "it", "nl", "pl", "tr", "ru", "uk", "ar", "hi", "id", "vi", "ja", "ko", "zh"],
+  "/blog/hosted-production-suite-higgsfield-alternative": ["de", "es", "fr", "pt", "it", "nl", "pl", "tr", "ru", "uk", "ar", "hi", "id", "vi", "ja", "ko", "zh"],
+  "/blog/music3-float16-echo-fix": ["de", "es", "fr", "pt", "it", "nl", "pl", "tr", "ru", "uk", "ar", "hi", "id", "vi", "ja", "ko", "zh"],
+  "/blog/photo-to-3d-model-glb": ["de", "es", "fr", "pt", "it", "nl", "pl", "tr", "ru", "uk", "ar", "hi", "id", "vi", "ja", "ko", "zh"],
+  "/blog/remote-blender-mcp-scene-spec": ["de", "es", "fr", "pt", "it", "nl", "pl", "tr", "ru", "uk", "ar", "hi", "id", "vi", "ja", "ko", "zh"],
+  "/blog/remove-objects-from-video-ai": ["de", "es", "fr", "pt", "it", "nl", "pl", "tr", "ru", "uk", "ar", "hi", "id", "vi", "ja", "ko", "zh"],
+  "/blog/shader-effects-touchdesigner-alternative": ["de", "es", "fr", "pt", "it", "nl", "pl", "tr", "ru", "uk", "ar", "hi", "id", "vi", "ja", "ko", "zh"],
+  "/blog/toon-shader-3d-model-online": ["de", "es", "fr", "pt", "it", "nl", "pl", "tr", "ru", "uk", "ar", "hi", "id", "vi", "ja", "ko", "zh"],
+  "/blog/vectorize-image-to-layered-svg": ["de", "es", "fr", "pt", "it", "nl", "pl", "tr", "ru", "uk", "ar", "hi", "id", "vi", "ja", "ko", "zh"]
+}

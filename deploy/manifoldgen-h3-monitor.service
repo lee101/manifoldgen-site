@@ -1,5 +1,5 @@
 [Unit]
-Description=ManifoldGen H3 endpoint stuck-job monitor (agent triage: gpt-6.1-terra, DeepSeek fallback)
+Description=ManifoldGen H3 endpoint stuck-job monitor (agent triage: gpt-6.2-sol, DeepSeek fallback)
 After=network-online.target
 Wants=network-online.target
 

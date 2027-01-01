@@ -54,17 +54,30 @@ def update_rate(prev: dict[str, Any], done: int, now: float, tau_min: float) -> 
 
 def decide(endpoint: dict[str, Any], health: dict[str, Any], prev: dict[str, Any], now: float, env: dict[str, Any]) -> tuple[dict[str, Any], int | None]:
     jobs = health["jobs"]
-    done = int(jobs["completed"]) + int(jobs["failed"])
+    flex = endpoint.get("id") == os.environ.get("H3_FLEX_RUNPOD_ENDPOINT", "r2w5aaxyz1bx08")
+    done = int(jobs["completed"]) + (0 if flex else int(jobs["failed"]))
     rate = update_rate(prev, done, now, env["tau"])
     target = tier(rate)
     if int(jobs.get("inQueue") or 0) > 0:
         target = max(target, BUSY_FLOOR)
+    recent = []
+    if flex:
+        # A 2-minute sampler misses most short bursts. The application sets
+        # the starting grace; lengthen it only on consecutive productive polls.
+        elapsed = now - prev.get("at", now)
+        if 60 <= elapsed <= 210 and done >= prev.get("done", done):
+            recent = (prev.get("recent", []) + [done - prev["done"]])[-3:]
+        target = 25
+        if len(recent) >= 2 and min(recent[-2:]) > 0:
+            target = 90 if len(recent)==3 and min(recent)>0 and sum(recent)>=5 else 45
+        if len(recent)==3 and not any(recent) and not jobs.get("inProgress") and not jobs.get("inQueue"):
+            target = 10
     low, high = bounds(str(endpoint.get("name") or ""), env["bounds"])
     target = min(max(target, low), high)
     current = int(endpoint.get("idleTimeout") or 0)
     down = int(prev.get("down") or 0) + 1 if target < current else 0
     patch = target if target > current or (target < current and down >= env["down_checks"]) else None
-    return {"done": done, "at": now, "rate": round(rate, 4), "target": target, "down": 0 if patch else down}, patch
+    return {"done": done, "at": now, "recent": recent, "rate": round(rate, 4), "target": target, "down": 0 if patch else down}, patch
 
 
 def run(api_key: str, state_path: pathlib.Path, apply: bool) -> dict[str, Any]:
@@ -79,6 +92,8 @@ def run(api_key: str, state_path: pathlib.Path, apply: bool) -> dict[str, Any]:
     report: dict[str, Any] = {"endpoints": {}, "changes": [], "errors": []}
     for endpoint in normalize_list(request_json(f"{REST_BASE}/endpoints", api_key)):
         endpoint_id, name = str(endpoint.get("id") or ""), str(endpoint.get("name") or "")
+        if not endpoint.get("supportsIdle", True):
+            continue
         if not endpoint_id or int(endpoint.get("workersMax") or 0) <= 0 or (exclude and name.startswith(exclude)):
             continue
         try:

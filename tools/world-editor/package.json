@@ -1,0 +1,25 @@
+{
+  "name": "world-editor",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "coverage": "node coverage.mjs",
+    "test": "node --test tests.mjs && node build.mjs --check",
+    "build": "node build.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "esbuild": "0.25.12",
+    "fflate": "0.8.2",
+    "lucide": "0.539.0",
+    "prettier": "3.6.2",
+    "three": "0.179.1"
+  },
+  "type": "module",
+  "devDependencies": {
+    "istanbul-lib-coverage": "^3.2.2",
+    "istanbul-lib-instrument": "^6.0.3"
+  }
+}

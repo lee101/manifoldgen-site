@@ -31,6 +31,6 @@ def test_backlog_only_when_nothing_is_starting():
 
 def test_triage_falls_through_terra_to_deepseek_then_to_none():
     def dead(_): raise RuntimeError("402 insufficient credits")
-    assert m.triage("p", (("gpt-6.1-terra", dead), ("deepseek-flash", lambda _: "ok")))[0] == "deepseek-flash"
+    assert m.triage("p", (("gpt-6.2-sol", dead), ("deepseek-flash", lambda _: "ok")))[0] == "deepseek-flash"
     who, text = m.triage("p", (("a", dead), ("b", dead)))
     assert who == "none" and "402" in text

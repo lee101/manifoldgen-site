@@ -77,7 +77,8 @@ def batch_handler(monkeypatch, tmp_path, runtime):
     uploads = []
     monkeypatch.setattr(handler, "start_preload", lambda: None)
     monkeypatch.setattr(handler, "runtime", lambda: runtime)
-    monkeypatch.setattr(handler, "moderation", lambda: Mod())
+    monkeypatch.setattr(handler, "Moderation", Mod)
+    monkeypatch.setattr(handler, "_moderation", None)
     monkeypatch.setattr(handler, "download_video", lambda url: tmp_path / "src.mp4")
     monkeypatch.setattr(handler, "_upload_output", lambda path, up, pub: uploads.append(pub) or {"url": pub, "bytes": 1})
     monkeypatch.setattr(handler, "release_media", lambda path: None)

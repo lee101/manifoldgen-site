@@ -49,18 +49,20 @@ test('flux-2 generates images across the FLUX family', async ({ page }) => {
   });
   await page.route('https://flux-result.example/flux.png', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PNG_FIXTURE }));
   await page.goto('/tools/flux-2');
-  await expect(page.getByText('FLUX.2', { exact: true })).toBeVisible();
+  await expect(page.getByRole('main').getByText('FLUX.2', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Cliffside observatory/ })).toBeVisible();
   await page.getByTestId('flux-2-prompt').fill('a paper-cut lighthouse over card-stock waves');
   await page.getByLabel('Size').selectOption('landscape');
-  await page.getByLabel('Model').selectOption('flux-2-dev');
+  const model = page.getByRole('combobox', { name: 'Model' });
+  await model.selectOption('flux-2-dev');
   await expect(page.getByText('~4 credits · $0.04')).toBeVisible();
   await page.getByTestId('flux-2-run').click();
   await expect(page.getByTestId('flux-2-result').locator('img[src="https://flux-result.example/flux.png"]')).toBeVisible();
   expect(requests[0]).toMatchObject({ service: 'openpaths-image', model: 'flux-2-dev', width: 1536, height: 1024, n: 1 });
 
-  await page.getByLabel('Model').selectOption('flux-2-klein');
+  await model.selectOption('flux-2-klein');
   await page.getByTestId('flux-2-run').click();
+  await expect.poll(() => requests.length).toBe(2);
   expect(requests[1]).toMatchObject({ service: 'openpaths-image', model: 'flux-2-klein', width: 1536, height: 1024 });
 });
 

@@ -173,8 +173,12 @@ test('right click opens a cursor-anchored gallery menu with browser and clipboar
   const menuBox = await menu.boundingBox();
   expect(menuBox.width).toBeLessThan(320);
   expect(menuBox.height).toBeLessThan(page.viewportSize().height * 0.9);
-  expect(Math.abs(menuBox.x + menuBox.width / 2 - cursor.x)).toBeLessThan(240);
-  expect(Math.abs(menuBox.y - cursor.y)).toBeLessThan(40);
+  // The menu stays anchored unless that would put it outside the viewport.
+  const viewport = page.viewportSize();
+  const expectedX = Math.max(8, Math.min(cursor.x, viewport.width - menuBox.width - 8));
+  const expectedY = Math.max(8, Math.min(cursor.y, viewport.height - menuBox.height - 8));
+  expect(Math.abs(menuBox.x - expectedX)).toBeLessThanOrEqual(1);
+  expect(Math.abs(menuBox.y - expectedY)).toBeLessThanOrEqual(1);
   for (const label of ['Back', 'Forward', 'Reload', 'Copy image', 'Copy prompt', 'Open in editor']) {
     await expect(menu.getByText(label, { exact: true })).toBeVisible();
   }
@@ -185,8 +189,8 @@ test('right click opens a cursor-anchored gallery menu with browser and clipboar
   await img.click({ button: 'right' });
   await expect(menu).toBeVisible();
   await menu.getByText('Copy image', { exact: true }).click();
-  const clipboardTypes = await page.evaluate(async () => (await navigator.clipboard.read()).flatMap((item) => [...item.types]));
-  expect(clipboardTypes).toContain('image/png');
+  await expect.poll(() => page.evaluate(async () =>
+    (await navigator.clipboard.read()).flatMap((item) => [...item.types]))).toContain('image/png');
 
   await img.click({ button: 'right' });
   await expect(menu).toBeVisible();

@@ -585,6 +585,20 @@ export function ProductionToolWorkspace({ slug }: { slug: string }) {
   ] as const).filter(([slug]) => (productionTool(slug)?.service || slug) !== tool.service).map(([slug, label]) => [`/tools/${slug}?video_url=${encodeURIComponent(chainVideo)}`, label] as [string, string])
     .concat(tool.service === 'motion-track' ? [] : [[`/tools/crazy-captions?src=${encodeURIComponent(chainVideo)}`, 'Captions']]);
   const sendTargets = [['destruction-studio', 'Destruction'], ['exploded-view', 'Exploded'], ['toon-shader', 'Toon']] as const;
+  async function sendPrefab(url: string) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error();
+      const model = await response.blob();
+      if (model.size > 32000000) throw new Error();
+      const channel = new BroadcastChannel('world-prefab-v1');
+      channel.postMessage(model);
+      channel.close();
+      window.alert('Check your open World Editor tab. If not open, open it and send again.');
+    } catch {
+      window.alert('Download the GLB and use Prefabs > Import GLB in World Editor.');
+    }
+  }
   const reusableModel = result?.glb_url || result?.source_model_url;
 
   return <main className={styles.page}>
@@ -640,6 +654,10 @@ export function ProductionToolWorkspace({ slug }: { slug: string }) {
             {result.palette.map((color) => <span key={color} className={styles.paletteChip}><i style={{ background: color }} />{color}</span>)}
           </div>}
           <div className={styles.actions}>
+            {result.glb_url && <>
+              <Link href="/tools/world-editor" target="_blank" className={styles.action}>Open World Editor</Link>
+              <button className={styles.action} type="button" onClick={() => void sendPrefab(result.glb_url!)}>Send to World Editor</button>
+            </>}
             {downloads.filter(([, url]) => url).map(([label, url, name]) => label.endsWith('MP4') && videoExtension(url!) !== 'mp4'
               ? <button key={label} type="button" className={styles.action} onClick={() => void downloadVideo(url!, `manifoldgen-${tool.slug}-${name}`, 'mp4').catch(() => window.open(url, '_blank', 'noopener'))}><Download size={13} /> {label} (converted on your device)</button>
               : <a key={label} className={styles.action} href={url} download={`manifoldgen-${tool.slug}-${name}`} target="_blank" rel="noreferrer"><Download size={13} /> {label}</a>)}
