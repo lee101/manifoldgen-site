@@ -690,6 +690,9 @@ echo ""
 if [ "$SKIP_LOCAL_INSTALL" = "0" ]; then
   echo "  Checking exported navigation through nginx (including stale tabs)..."
   failed=0
+  for url in '/api/health' '/api/images?skip_total=true&varied=true&per_page=1&allow_nsfw=true'; do
+    curl -fsS --max-time 15 --retry 2 "$APP_URL$url" -o /dev/null || failed=1
+  done
   SITE_URL="$APP_URL" timeout 90 node frontend/tests/e2e/export-navigation.cjs || failed=1
   bash scripts/check-live-links.sh "$APP_URL" || failed=1
   if (( failed )); then

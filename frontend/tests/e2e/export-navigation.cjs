@@ -59,6 +59,11 @@ async function checkClicks() {
       await link.hover();
       await page.waitForFunction(p => Array.from(document.links).some(a =>
         a.pathname === p && Object.keys(a).some(key => key.startsWith('__reactProps'))), path);
+      const payloadLinks = await page.evaluate(() => Array.from(document.links)
+        .filter(a => a.origin === location.origin && /\.txt\/?$/i.test(decodeURIComponent(a.pathname))
+          && !['/robots.txt', '/llms.txt'].includes(a.pathname))
+        .map(a => a.href));
+      assert.deepEqual(payloadLinks, [], 'Hydrated navigation must not expose Flight URLs');
       await link.click();
       await page.waitForURL(baseURL + path, { waitUntil: 'domcontentloaded' });
       assert.equal(await page.evaluate(() => document.contentType), 'text/html');

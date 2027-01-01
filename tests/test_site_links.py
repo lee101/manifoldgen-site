@@ -1,4 +1,6 @@
+import os
 from pathlib import Path
+import subprocess
 
 from scripts.check_site_links import check
 
@@ -27,3 +29,20 @@ def test_missing_localized_page_cannot_hide_behind_homepage(tmp_path: Path) -> N
     (tmp_path / "blog").mkdir()
     (tmp_path / "blog/article.html").write_text("Article")
     assert check(tmp_path) == {"/de/blog/missing": "/de/blog"}
+
+
+def test_live_check_rejects_broken_or_incomplete_success_reports(tmp_path: Path) -> None:
+    script = Path(__file__).resolve().parents[1] / "scripts/check-live-links.sh"
+    blc = tmp_path / "blc"
+    blc.write_text('#!/bin/sh\nif [ "$1" = https://example.com/tools ]; then echo "$REPORT"; '
+                   'else echo \'{"pages_crawled":10,"broken_links":[]}\'; fi\n')
+    blc.chmod(0o755)
+    for report, expected in [
+        ('{"pages_crawled":75,"broken_links":[]}', 0),
+        ('{"pages_crawled":75,"broken_links":[{"status":404}]}', 1),
+        ('{"pages_crawled":400,"broken_links":[]}', 1),
+        ("", 1),
+    ]:
+        env = {**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}", "REPORT": report}
+        result = subprocess.run(["bash", script, "https://example.com/"], env=env, timeout=5)
+        assert result.returncode == expected

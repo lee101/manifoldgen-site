@@ -50,7 +50,7 @@ test-cli:
 	cd cli && bun install --frozen-lockfile && bun run typecheck && bun test
 
 test-py:
-	uv run --no-project --python 3.12 --with pytest --with boto3 --with psycopg2-binary --with pillow --with requests \
+	uv run --no-project --python 3.12 --with pytest --with boto3 --with psycopg2-binary --with pillow --with requests --with huggingface-hub \
 		python -m pytest -q tests scripts/test_*.py
 
 test-go:
